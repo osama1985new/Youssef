@@ -5305,6 +5305,34 @@ async function buildDoctorPdf(E,r){
     }
     y+=h+8;
   });
+  /* sensor-style curve of the period's readings, at the end of the report */
+  (function(){
+    var end=r.from+r.days*DAY, P=E.filter(function(e){var t=e.d.getTime(); return e.glucose!=null&&t>=r.from&&t<end}).sort(function(a,b){return a.d-b.d});
+    if(P.length<2)return;
+    var CHH=250; if(y+CHH+40>PH-M-18){newPage()}
+    var hi=settings.high, lo=settings.low, vv=P.map(function(p){return p.glucose});
+    var yMin=Math.max(0,Math.min(50,Math.floor((Math.min.apply(null,vv)-10)/50)*50)), yMax=Math.max(hi+50,Math.ceil((Math.max.apply(null,vv)+10)/50)*50);
+    T('منحنى السكر في الفترة',R-4,y+10,13.5,700,'#17303B'); y+=24;
+    var L=M+30, Rr=R-6, Tp=y+4, Bt=y+CHH-36, span=end-r.from;
+    function X(t){return L+(t-r.from)/span*(Rr-L)} function Y(v){return Tp+(yMax-v)/(yMax-yMin)*(Bt-Tp)}
+    cx.fillStyle='#E6F4EC'; cx.fillRect(L,Y(hi),Rr-L,Y(lo)-Y(hi));
+    cx.lineWidth=0.6; for(var v=Math.ceil(yMin/50)*50;v<=yMax;v+=50){cx.strokeStyle='#D9E2E7'; cx.beginPath(); cx.moveTo(L,Y(v)); cx.lineTo(Rr,Y(v)); cx.stroke(); T(String(v),L-5,Y(v),8.5,400,'#55656f','right')}
+    cx.lineWidth=1.1; cx.setLineDash([4,3]); cx.strokeStyle='#E0A030'; cx.beginPath(); cx.moveTo(L,Y(hi)); cx.lineTo(Rr,Y(hi)); cx.stroke(); cx.strokeStyle='#D9534F'; cx.beginPath(); cx.moveTo(L,Y(lo)); cx.lineTo(Rr,Y(lo)); cx.stroke(); cx.setLineDash([]);
+    var nD=r.days, ls=nD<=7?1:Math.ceil(nD/8);
+    for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid-SHIFT), lab=nD<=7?dd.toLocaleDateString(LOC,{weekday:'short'}):(dd.getDate()+'/'+(dd.getMonth()+1));
+      cx.strokeStyle='#98A6AE'; cx.beginPath(); cx.moveTo(X(r.from+k*DAY),Bt); cx.lineTo(X(r.from+k*DAY),Bt+4); cx.stroke(); T(lab,X(mid),Bt+14,8.5,400,'#55656f','center')}
+    var segs=[], cur=[]; P.forEach(function(p,i){ if(i&&p.d-P[i-1].d>14*36e5){segs.push(cur); cur=[]} cur.push([X(p.d.getTime()),Y(p.glucose)]) }); segs.push(cur);
+    cx.strokeStyle='#17303B'; cx.lineWidth=1.8; cx.lineJoin='round'; cx.lineCap='round';
+    segs.forEach(function(sg){ if(sg.length<2)return; var n=sg.length, dx=[], m=[], t=[], i;
+      for(i=0;i<n-1;i++){dx[i]=sg[i+1][0]-sg[i][0]; m[i]=(sg[i+1][1]-sg[i][1])/(dx[i]||1)}
+      t[0]=m[0]; t[n-1]=m[n-2]; for(i=1;i<n-1;i++){t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2}
+      cx.beginPath(); cx.moveTo(sg[0][0],sg[0][1]);
+      for(i=0;i<n-1;i++){var h=dx[i]/3; cx.bezierCurveTo(sg[i][0]+h,sg[i][1]+t[i]*h,sg[i+1][0]-h,sg[i+1][1]-t[i+1]*h,sg[i+1][0],sg[i+1][1])}
+      cx.stroke()});
+    cx.fillStyle='#17303B'; P.forEach(function(p){cx.beginPath(); cx.arc(X(p.d.getTime()),Y(p.glucose),P.length>60?1.6:2.6,0,6.2832); cx.fill()});
+    T('من القراءات المسجّلة. المنطقة الخضراء: من '+lo+' إلى '+hi+' mg/dL.',R-4,y+CHH-8,9,400,'#55656f');
+    y+=CHH+8;
+  })();
   /* footers */
   pages.forEach(function(c,i){var g=c.getContext('2d'); g.direction='rtl'; g.textBaseline='middle'; g.font='400 9.5px '+FF; g.fillStyle='#8A99A2'; g.textAlign='center'; g.fillText('صفحة '+(i+1)+' من '+pages.length+'  ·  ملخص من تسجيلات الأهل للمتابعة، والقرارات العلاجية للدكتور',PW/2,PH-14)});
   var jpegs=await Promise.all(pages.map(function(c){return new Promise(function(res){c.toBlob(function(b){b.arrayBuffer().then(function(ab){res(new Uint8Array(ab))})},'image/jpeg',0.92)})}));
