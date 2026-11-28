@@ -313,6 +313,14 @@ function cairo(ms) {
   return { key: o.year + '-' + o.month + '-' + o.day, h: +o.hour, m: +o.minute, stamp: o.year + '-' + o.month + '-' + o.day + 'T' + o.hour + ':' + o.minute };
 }
 const sday = ms => cairo(ms - 4 * 3600e3).key;
+/* Fasting reading is due 8 h after the last dinner meal (never before the sugar day starts at 04:00); without a logged dinner it stays at 06:00. */
+function fastDueAt(list, now) {
+  const c = cairo(now), off = Date.parse(c.stamp + ':00Z') - (now - now % 60000);
+  const start = Date.parse(sday(now) + 'T04:00:00Z') - off;
+  let din = 0;
+  (list || []).forEach(e => { if (e.slot === 'dn_before') { const t = Date.parse(e.ts); if (t <= now && now - t < 20 * 3600e3 && t > din) din = t; } });
+  return din ? { at: Math.max(din + 8 * 3600e3, start), dinner: true } : { at: start + 2 * 3600e3, dinner: false };
+}
 function t12(hhmm) {
   const [h, m] = hhmm.split(':').map(Number); const ap = h >= 12 ? 'م' : 'ص'; const hh = h % 12 === 0 ? 12 : h % 12;
   return hh + ':' + String(m).padStart(2, '0') + ' ' + ap;
@@ -387,7 +395,8 @@ async function autoCgm(host, now) {
   const todayHas = sl => gl.some(e => e.slot === sl && sday(Date.parse(e.ts)) === sd);
   const nearAny = gl.some(e => Math.abs(Date.parse(e.ts) - now) < 15 * 60e3);
   const jobs = [];
-  if (mins >= 360 && mins < 390 && !todayHas('fast') && !nearAny) jobs.push({ id: 'ac_fast_' + c.key, slot: 'fast' });
+  const fd = fastDueAt(recent, now);
+  if (now >= fd.at && now < fd.at + 30 * 60e3 && !todayHas('fast') && !nearAny) jobs.push({ id: 'ac_fast_' + sd, slot: 'fast' });
   if (mins >= 240 && mins < 270 && !nearAny) jobs.push({ id: 'ac_rnd_' + c.key, slot: 'other' });
   if (mins >= 0 && mins < 30 && !todayHas('bed') && !nearAny && !gl.some(x => x.slot === 'dn_after' && Math.abs(now - Date.parse(x.ts)) < 60 * 60e3)) jobs.push({ id: 'ac_bed_' + c.key, slot: 'bed' });
   const AFT = { bf_before: 'bf_after', ln_before: 'ln_after', dn_before: 'dn_after' };
@@ -441,17 +450,18 @@ async function runCron(host, force) {
   /* any glucose reading inside a time window (Cairo hours; after midnight counts as 24+) ends the matching reminder */
   const anyIn = (h1, h2) => E.some(e => { if (e.glucose == null) return false; const h = cairo(Date.parse(e.ts)).h, hh = h < 4 ? h + 24 : h; return hh >= h1 && hh < h2; });
   const due = [];
+  const fastD = fastDueAt(recentAll, now), fastOn = c.h >= 4 && c.h < 11;
   if (settings.cgm && cgmReady()) {
     /* sensor users: tap the notification and the app reads the sensor and logs it */
     const mins = c.h * 60 + c.m, hsh = x => { let h = 0; for (const ch of x) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
     const lastG = E.filter(e => e.glucose != null).map(e => Date.parse(e.ts)).sort((x, y) => y - x)[0] || 0;
-    if (morning && !hasRead('fast') && !anyIn(4, 11)) due.push(['cgmfast', 'قراءة الصيام', 'اضغط لتسجيلها من الحساس']);
+    if (fastOn && now >= fastD.at + 30 * 60e3 && !hasRead('fast') && !anyIn(4, 11)) due.push(['cgmfast', 'قراءة الصيام', 'اضغط لتسجيلها من الحساس']);
     if (c.h < 1 && !hasRead('bed') && !anyIn(21, 28)) due.push(['cgmbed', 'قبل النوم', 'اضغط لتسجيل قراءة قبل النوم من الحساس']);
     [['cgmr1', 10 * 60 + hsh(c.key + 'a') % 240], ['cgmr2', 15 * 60 + hsh(c.key + 'b') % 360]].forEach(([k, t]) => {
       if (mins >= t && mins < t + 60 && now - lastG > 60 * 60e3) due.push([k, 'قراءة من الحساس', 'اضغط لتسجيل القراءة الآن']);
     });
   } else if (!settings.cgm) {
-    if (morning && !hasRead('fast') && !anyIn(4, 11)) due.push(['fast', 'قراءة الصيام', 'لم تُسجَّل اليوم بعد']);
+    if (fastOn && now >= fastD.at && !hasRead('fast') && !anyIn(4, 11)) due.push(['fast', 'قراءة الصيام الآن', fastD.dinner ? 'مرّت 8 ساعات على العشاء. سجّلها الآن' : 'لم تُسجَّل اليوم بعد']);
     if (night && !hasRead('bed') && !anyIn(21, 28)) due.push(['bed', 'قبل النوم', 'سجّل قراءة قبل النوم']);
   }
   if ((settings.tresAm ? (c.h >= 6 && c.h < 22 && !recentAll.some(e => e.tresiba > 0 && now - Date.parse(e.ts) < 18 * 3600e3)) : (night && !E.some(e => e.tresiba > 0)))) due.push(['tres', 'ترسيبا', 'جرعة ترسيبا لم تُسجَّل اليوم بعد']);
