@@ -3240,6 +3240,7 @@ function recSite(kind){
   function rot(id){return ((allIds.indexOf(id)-li-1)+6)%6}
   function rg(g){return g.slice().sort(function(a,b){return cnt[a]-cnt[b]||rot(a)-rot(b)})}
   var ranked=kind==='t'?rg(['th_r','th_l']):['ab_r','ab_l','ar_r','ar_l'].sort(function(a,b){return cnt[a]-cnt[b]||(a[0]==='a'&&a[1]==='b'?0:1)-(b[0]==='a'&&b[1]==='b'?0:1)||rot(a)-rot(b)});
+  if(kind==='a'&&Date.now()<Date.parse('2026-12-29T00:00:00+02:00'))ranked=ranked.filter(function(x){return x!=='ar_r'}); /* right arm in a cast: left out of suggestions until 29 Dec 2026 */
   if(last&&ranked.length>1){ranked=ranked.filter(function(x){return x!==last.site}); ranked.push(last.site)}
   return {E:E,cnt:cnt,last:last,ranked:ranked,next:ranked[0]};
 }
