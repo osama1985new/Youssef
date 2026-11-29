@@ -2152,6 +2152,9 @@ button:not(:disabled):not([data-go=add]):not(.qmenu button):active{transform:sca
 #smclose{margin-top:0;min-height:50px;border-radius:15px;font-size:17px;background:linear-gradient(145deg,#12909C,#0D7480);box-shadow:0 8px 18px rgba(13,116,128,.3);transition:transform .14s}
 #smclose:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.smcard{animation:none}}
+/* clearer 'read from sensor' button */
+.cgmbtn{width:100%;min-height:46px;margin-top:10px;padding:10px 6px;border-radius:13px;border:1.5px solid color-mix(in srgb,var(--accent,#0D7480) 55%,transparent);background:color-mix(in srgb,var(--accent,#0D7480) 12%,transparent);color:var(--ink);font-size:14.5px;font-weight:700;white-space:nowrap;transition:transform .14s,background .2s}
+.cgmbtn:active{background:color-mix(in srgb,var(--accent,#0D7480) 22%,transparent)}
 </style>
 </head>
 <body>
@@ -3548,9 +3551,9 @@ function careKey(t){return (careSafe(t)||/^سكر /.test(t))?t:t.replace(/[0-9٠
 function careVisible(n){careViewLoad();var tk=lk(new Date()), D=settings.careDis||{}; return (n||[]).filter(function(t){return careSafe(t)?D[t]!==tk:!(D[careKey(t)]||D[t])})}
 /* notifications that reached the phone are pulled into the app and removed from the tray, so the bell and the icon show the same number */
 var lastBn=0, pkNew={};
-/* the icon badge is cleared while the app is open and shows the unseen count again when the app goes to the background */
-function applyIconBadge(){try{if(!navigator.setAppBadge)return; if(document.hidden&&lastBn>0)navigator.setAppBadge(lastBn); else navigator.clearAppBadge()}catch(_){}}
-document.addEventListener('visibilitychange',applyIconBadge);
+/* the icon badge is always cleared once the app has been opened; only a push that arrives later brings it back. The bell keeps its own unread number. */
+function applyIconBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(_){}}
+document.addEventListener('visibilitychange',applyIconBadge); window.addEventListener('pagehide',applyIconBadge);
 var PKEY='ysg-push-v1';
 function pushList(){try{var l=JSON.parse(localStorage.getItem(PKEY)||'[]')||[], lim=Date.now()-3*864e5; return l.filter(function(x){return x&&x.k&&(x.at||0)>lim})}catch(_){return []}}
 function pushSave(l){try{localStorage.setItem(PKEY,JSON.stringify(l.slice(-40)))}catch(_){}}

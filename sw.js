@@ -46,9 +46,7 @@ async function subId(endpoint) {
 
 async function setBadge() {
   try {
-    let app = 0;
-    try { const c = await caches.open('ysg-app'); const m = await c.match('/__appn'); if (m) app = parseInt(await m.text(), 10) || 0; } catch (err) {}
-    const n = (await self.registration.getNotifications()).length + app;
+    const n = (await self.registration.getNotifications()).length;
     if (self.navigator && self.navigator.setAppBadge) { if (n > 0) await self.navigator.setAppBadge(n); else await self.navigator.clearAppBadge(); }
   } catch (err) {}
 }
