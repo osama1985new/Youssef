@@ -450,7 +450,7 @@ async function runCron(host, force) {
   /* any glucose reading inside a time window (Cairo hours; after midnight counts as 24+) ends the matching reminder */
   const anyIn = (h1, h2) => E.some(e => { if (e.glucose == null) return false; const h = cairo(Date.parse(e.ts)).h, hh = h < 4 ? h + 24 : h; return hh >= h1 && hh < h2; });
   const due = [];
-  const fastD = fastDueAt(recentAll, now), fastOn = c.h >= 4 && c.h < 11;
+  const fastD = fastDueAt(recentAll, now), fastOn = c.h >= 4 && c.h < 10;
   if (settings.cgm && cgmReady()) {
     /* sensor users: tap the notification and the app reads the sensor and logs it */
     const mins = c.h * 60 + c.m, hsh = x => { let h = 0; for (const ch of x) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -581,7 +581,7 @@ async function runCron(host, force) {
   if (!due.length) return { sent };
   const v = await getVapid();
   for (const [type, title, body] of due) {
-    const mark = type.startsWith('stock') ? await redis(['SET', 'ysg:sent:' + type, '1', 'NX', 'EX', '864000']) : await redis(['SET', 'ysg:sent:' + type + ':' + today + (['fast', 'bed', 'tres', 'trY'].includes(type) ? ':h' + Math.floor(now / 3600e3) : ''), '1', 'NX', 'EX', '172800']);
+    const mark = type.startsWith('stock') ? await redis(['SET', 'ysg:sent:' + type, '1', 'NX', 'EX', '864000']) : await redis(['SET', 'ysg:sent:' + type + ':' + today + (type === 'fast' ? ':h' + Math.floor(now / 1800e3) : ['bed', 'tres', 'trY'].includes(type) ? ':h' + Math.floor(now / 3600e3) : ''), '1', 'NX', 'EX', '172800']);
     if (mark !== 'OK') continue;
     for (const sb of subs) await pushTo(sb, { t: title, b: body, tag: type.split(':')[0] }, v, host);
     sent.push(type.split(':')[0]);
