@@ -2124,6 +2124,34 @@ button:not(:disabled):not([data-go=add]):not(.qmenu button):active{transform:sca
 .siteline .slt small{font-size:13px;color:var(--muted);font-weight:500}
 .siteline .slt b{font-weight:700}
 .siteline .slm{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+/* site map – polished */
+.smcard{padding:20px 18px 16px;border-radius:26px;box-shadow:0 30px 70px rgba(10,20,30,.35),0 2px 0 rgba(255,255,255,.4) inset;animation:smin .28s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes smin{0%{opacity:0;transform:translateY(16px) scale(.96)}100%{opacity:1;transform:none}}
+.smh{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.smhi{width:40px;height:40px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#fff;background:linear-gradient(145deg,#12909C,#0D7480);box-shadow:0 6px 14px rgba(13,116,128,.32)}
+.smhi svg{width:20px;height:20px;margin:0!important;display:block}
+.smht{display:flex;flex-direction:column;gap:1px}.smht b{font-size:18px;line-height:1.3}.smht small{font-size:12.5px;color:var(--muted)}
+.smsegs{padding:4px;border-radius:14px;margin-bottom:10px}
+.smseg{padding:9px 0;border-radius:11px;font-weight:600;transition:background .2s,color .2s}
+.smfig{margin:2px -4px 0;padding:8px 0 2px;border-radius:20px;background:radial-gradient(60% 55% at 50% 38%,color-mix(in srgb,#12909C 16%,transparent),transparent 72%)}
+.smfig svg{width:228px!important;filter:drop-shadow(0 6px 10px rgba(13,116,128,.14))}
+.smleg{margin:0 0 14px}
+.smlast,.smpref{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;margin-bottom:8px;border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.smlast>div,.smpref>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.smlast small,.smpref small{font-size:12px;color:var(--muted);font-weight:500}
+.smlast b,.smpref b{font-size:16px;font-weight:700}
+.smlast em{font-style:normal;font-size:12px;font-weight:600;color:var(--muted);padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.smli,.smpi{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.smli svg,.smpi svg{width:17px;height:17px;margin:0!important;display:block}
+.smli{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted)}
+.smpref{border-color:color-mix(in srgb,#E3A81E 45%,transparent);background:color-mix(in srgb,#E3A81E 11%,transparent)}
+.smpi{background:color-mix(in srgb,#E3A81E 24%,transparent);color:#B07A00}
+.smalts{font-size:12.5px;color:var(--muted);margin-top:2px}
+.smtip{margin:10px 4px 14px;font-size:13px;line-height:1.7;color:var(--muted);text-align:start}
+.smtip b{color:var(--ink)}
+#smclose{margin-top:0;min-height:50px;border-radius:15px;font-size:17px;background:linear-gradient(145deg,#12909C,#0D7480);box-shadow:0 8px 18px rgba(13,116,128,.3);transition:transform .14s}
+#smclose:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.smcard{animation:none}}
 </style>
 </head>
 <body>
@@ -4587,17 +4615,19 @@ function openSiteMap(kind){
   var R=recSite(kind), E=R.E, cnt=R.cnt, last=R.last, ranked=R.ranked, next=R.next;
   var alts=ranked.slice(1,3).map(function(id){return SITE_LABEL[id]});
   var tip=kind==='a'
-    ?'الأفضل لأبيدرا: <b>البطن</b> (على بعد إصبعين على الأقل من السرة)، ثم <b>الذراع</b>.'
+    ?'الأفضل لأبيدرا: <b>البطن</b> (على بُعد 5 سم على الأقل من السرة)، ثم <b>الذراع</b>.'
     :'الأفضل لترسيبا: <b>الرجل</b>، يمين وشمال بالتناوب.';
   var ago='';
   if(last){var dd=Math.round((new Date(lk(new Date()))-new Date(lk(last.d)))/864e5); ago=dd<=0?'اليوم':dd===1?'أمس':'من '+dd+' أيام'}
   var seg=[['a','أبيدرا'],['t','ترسيبا']].map(function(k){return '<button type="button" class="smseg" data-smk="'+k[0]+'" aria-pressed="'+(kind===k[0])+'">'+k[1]+'</button>'}).join('');
+  var nm=function(id){return SITE_LABEL[id]};
   $('#sitemodal').querySelector('.smbody').innerHTML=
-    '<div class="smhead"><b>أماكن الحقن</b><span>آخر 14 يوم</span></div><div class="smsegs">'+seg+'</div>'+
+    '<div class="smh"><span class="smhi">'+ico('pin')+'</span><div class="smht"><b>أماكن الحقن</b><small>آخر 14 يوم</small></div></div><div class="smsegs">'+seg+'</div>'+
     '<div class="smfig">'+siteSvg(cnt,next)+'</div><div class="smleg"><span>قليل</span><i></i><span>كتير</span></div>'+
-    (last?'<div class="smrows"><div class="smone"><small>آخر مرة</small><b>'+SITE_LABEL[last.site]+'</b><em>'+ago+'</em></div></div>':'<p class="smempty" style="padding:2px 6px 0">لا توجد حقن '+(kind==='t'?'ترسيبا':'أبيدرا')+' مسجَّلة بمكان في آخر 14 يومًا.</p>')+
-    '<p class="smtip">'+tip+'</p><p class="smnote">إرشاد عام، والقرار النهائي للطبيب</p>';
-  $('#smclose').innerHTML='<b>تمام</b>'+'<small>يفضل المرة القادمة: '+SITE_LABEL[next]+'</small><small class="smalt">بعده: '+alts.join(' و ')+'</small>';;
+    (last?'<div class="smlast"><span class="smli">'+ico('clock')+'</span><div><small>آخر مرة</small><b>'+nm(last.site)+'</b></div><em>'+ago+'</em></div>':'<p class="smempty" style="padding:2px 6px 0">لا توجد حقن '+(kind==='t'?'ترسيبا':'أبيدرا')+' مسجلة</p>')+
+    '<div class="smpref"><span class="smpi">'+ico('target')+'</span><div><small>يفضل المرة القادمة</small><b>'+nm(next)+'</b>'+(alts.length?'<span class="smalts">بعده: '+alts.join(' · ')+'</span>':'')+'</div></div>'+
+    '<p class="smtip">'+tip+'</p>';
+  $('#smclose').innerHTML='<b>تمام</b>';
   $('#sitemodal').hidden=false;
 }
 function closeSiteMap(){
