@@ -3489,7 +3489,6 @@ function careNotes(E){
   try{suppList().forEach(function(x){var l=suppLeft(x); if(l==null)return; var u=x.u||10, w=unW(x); if(l<=0)out.push('انتهى '+x.n+'.'); else if(suppDaysLeft(x,l)<7)out.push(x.n+': باقي '+stripsTxt(l,u,w)+' (يكفي '+spDays(Math.max(1,suppDaysLeft(x,l)))+').')})}catch(_){}
   var ni=needleInfo(E); if(ni&&ni.left<=10)out.push(ni.left<=0?'أسنان الأقلام خلصت.':'باقي '+ni.left+(ni.left<=10&&ni.left>2?' أسنان':' سنًّا')+' من أسنان الأقلام.');
   var si=stripInfo(E); if(si&&si.left<=5)out.push(si.left<=0?'شرائط السكر خلصت.':'باقي '+si.left+(si.left===1?' شريط':' شرائط')+' من شرائط السكر.');
-  [['penAStart','أبيدرا'],['penTStart','ترسيبا']].forEach(function(x){var l=penLeft(settings[x[0]]); if(l!==null&&l<=7)out.push(l<0?'بدّل قلم '+x[1]+' (مرّ 28 يومًا على فتحه).':l===0?'قلم '+x[1]+' ينتهي اليوم.':'قلم '+x[1]+' ينتهي بعد '+spDays(l)+'.')});
   [['A','أبيدرا'],['T','ترسيبا']].forEach(function(x){var i=penStock(x[0],E); if(i&&i.days!==null&&i.days<=(settings.stockDays||14))out.push(i.days<=0?'مخزون '+x[1]+' شبه منتهٍ.':'مخزون '+x[1]+' يكفي '+spDays(i.days)+'.')});
   var inj=E.filter(function(e){return e.apidra>0||e.tresiba>0});
   var lastInj=inj[inj.length-1];
