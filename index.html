@@ -2114,6 +2114,16 @@ button:not(:disabled):not([data-go=add]):not(.qmenu button):active{transform:sca
 .dcard svg.curve{width:100%;height:auto;display:block}
 .report svg text{fill:var(--muted)!important}
 .report svg line[stroke]{stroke:var(--line)}
+/* site line above the dose */
+.selshield{display:none!important}
+.siteline{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent,#0D7480) 25%,transparent);background:color-mix(in srgb,var(--accent,#0D7480) 8%,transparent);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.siteline[hidden]{display:none}
+.siteline .sli{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;background:color-mix(in srgb,var(--accent,#0D7480) 16%,transparent);color:var(--accent,#0D7480)}
+.siteline .sli svg{width:18px;height:18px;margin:0!important;display:block}
+.siteline .slt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:14px}
+.siteline .slt small{font-size:13px;color:var(--muted);font-weight:500}
+.siteline .slt b{font-weight:700}
+.siteline .slm{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2246,6 +2256,7 @@ button:not(:disabled):not([data-go=add]):not(.qmenu button):active{transform:sca
       <div class="row2"><div class="field"><label for="qicr">جرام كارب لكل وحدة</label><input id="qicr" type="text" inputmode="decimal" placeholder="15" autocomplete="off"></div><button type="button" class="ghost" id="qicrsave">حفظ</button></div>
     </div>
     <div id="calc"></div>
+    <button type="button" class="siteline" id="siteline" hidden></button>
 
     <div class="two">
       <div class="field a">
@@ -3200,10 +3211,25 @@ function recSite(kind){
   var allIds=SITES.map(function(x){return x[0]}), li=last?allIds.indexOf(last.site):-1;
   function rot(id){return ((allIds.indexOf(id)-li-1)+6)%6}
   function rg(g){return g.slice().sort(function(a,b){return cnt[a]-cnt[b]||rot(a)-rot(b)})}
-  var ranked=kind==='t'?rg(['th_r','th_l']).concat(rg(['ar_r','ar_l']),rg(['ab_r','ab_l'])):rg(PREF).concat(rg(SEC));
+  var ranked=kind==='t'?rg(['th_r','th_l']):rg(['ab_r','ab_l']).concat(rg(['ar_r','ar_l']));
   return {E:E,cnt:cnt,last:last,ranked:ranked,next:ranked[0]};
 }
+function renderSiteLine(){
+  var el=$('#siteline'); if(!el)return;
+  var kind=imode==='tres'?'t':'a';
+  if(imode==='read'){el.hidden=true; return}
+  var R=recSite(kind), all=prep().filter(function(e){return e.site&&e.id!==editingId&&((kind==='a'&&e.apidra>0)||(kind==='t'&&e.tresiba>0))}), l=all[all.length-1];
+  el.innerHTML='<span class="sli">'+ico('pin')+'</span><span class="slt">'+(l?'<small>آخر مرة: '+(SITE_LABEL[l.site]||'')+'</small>':'')+'<b>يفضل: '+SITE_LABEL[R.next]+'</b></span><span class="slm">الخريطة ‹</span>';
+  el.dataset.k=kind; el.hidden=false;
+  var dose=kind==='t'?num($('#t').value):num($('#a').value), st=$('#site');
+  if(!editingId){
+    if(st.value&&st.value===siteAuto.v&&(siteAuto.k!==kind||dose<=0))st.value='';
+    if(dose>0&&(!st.value||st.value===siteAuto.v)){st.value=R.next; siteAuto={v:R.next,k:kind}}
+  }
+}
+var siteAuto={v:'',k:''};
 function renderModeHint(){
+  try{renderSiteLine()}catch(_){}
   var mh=$('#modehint'); if(!mh)return; var txt='';
   if(imode==='tres'&&num($('#t').value)>0){var ns=nextSite(); if(ns.last)txt='آخر حقنة: '+ns.last+(ns.needle==='reuse'?' · بنفس السن':ns.needle==='new'?' · بسن جديد':'')}
   else if(imode!=='tres'&&num($('#a').value)>0){var L=prep().filter(function(e){return e.apidra>0&&e.site&&e.id!==editingId}), l=L[L.length-1]; if(l)txt='آخر حقنة أبيدرا: '+(SITE_LABEL[l.site]||'')+(l.needle==='reuse'?' · بنفس السن':l.needle==='new'?' · بسن جديد':'')}
@@ -4561,8 +4587,8 @@ function openSiteMap(kind){
   var R=recSite(kind), E=R.E, cnt=R.cnt, last=R.last, ranked=R.ranked, next=R.next;
   var alts=ranked.slice(1,3).map(function(id){return SITE_LABEL[id]});
   var tip=kind==='a'
-    ?'الأفضل لأبيدرا: <b>البطن</b> (على بعد إصبعين على الأقل من السرة)، لأن الامتصاص فيه أسرع. البدائل: الذراع أو الرجل، والامتصاص فيهما أبطأ قليلًا.'
-    :'الأفضل لترسيبا بالترتيب: <b>الرجل</b> ثم <b>الذراع</b> ثم البطن، لأن الامتصاص في الرجل والذراع بطيء وثابت.';
+    ?'الأفضل لأبيدرا: <b>البطن</b> (على بعد إصبعين على الأقل من السرة)، ثم <b>الذراع</b>.'
+    :'الأفضل لترسيبا: <b>الرجل</b>، يمين وشمال بالتناوب.';
   var ago='';
   if(last){var dd=Math.round((new Date(lk(new Date()))-new Date(lk(last.d)))/864e5); ago=dd<=0?'اليوم':dd===1?'أمس':'من '+dd+' أيام'}
   var seg=[['a','أبيدرا'],['t','ترسيبا']].map(function(k){return '<button type="button" class="smseg" data-smk="'+k[0]+'" aria-pressed="'+(kind===k[0])+'">'+k[1]+'</button>'}).join('');
@@ -4575,9 +4601,7 @@ function openSiteMap(kind){
   $('#sitemodal').hidden=false;
 }
 function closeSiteMap(){
-  document.body.classList.remove('smopen'); $('#sitemodal').hidden=true; siteNativeUntil=Date.now()+30000;
-  var sh=window.__siteShield; if(sh){sh.hidden=true; clearTimeout(siteShieldT); siteShieldT=setTimeout(function(){sh.hidden=false},30000)}
-  var sl=$('#site'); try{sl.focus(); if(sl.showPicker)sl.showPicker()}catch(e){}
+  document.body.classList.remove('smopen'); $('#sitemodal').hidden=true;
 }
 function buildReport(){
   var r=rangeInputs(), el=$('#report');
@@ -5210,6 +5234,7 @@ function rangeNote(){
 })();
 $('#sitemodal').addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-smk]'); if(b){ev.stopImmediatePropagation(); ev.preventDefault(); openSiteMap(b.dataset.smk); snd('tick')}});
 $('#smclose').addEventListener('click',closeSiteMap);
+$('#siteline').addEventListener('click',function(){snd('bub'); try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}catch(x){} openSiteMap(this.dataset.k)});
 var smPD=false; $('#sitemodal').addEventListener('pointerdown',function(ev){smPD=(ev.target===this)});
 $('#sitemodal').addEventListener('click',function(ev){if(ev.target===this&&smPD&&Date.now()-smAt>600)closeSiteMap(); smPD=false});
 document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-wk]'); if(!t||!t.closest('#report,#msd-report'))return; var o=t.dataset.wk==='open'; [].forEach.call(document.querySelectorAll('#report details.wk,#msd-report details.wk'),function(d){d.open=o})});
