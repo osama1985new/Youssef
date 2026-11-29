@@ -6,7 +6,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'ysg-app').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)); }
@@ -46,7 +46,9 @@ async function subId(endpoint) {
 
 async function setBadge() {
   try {
-    const n = (await self.registration.getNotifications()).length;
+    let app = 0;
+    try { const c = await caches.open('ysg-app'); const m = await c.match('/__appn'); if (m) app = parseInt(await m.text(), 10) || 0; } catch (err) {}
+    const n = (await self.registration.getNotifications()).length + app;
     if (self.navigator && self.navigator.setAppBadge) { if (n > 0) await self.navigator.setAppBadge(n); else await self.navigator.clearAppBadge(); }
   } catch (err) {}
 }
@@ -81,13 +83,18 @@ self.addEventListener('push', e => {
   })());
 });
 
+self.addEventListener('message', e => {
+  const d = e.data;
+  if (d && typeof d.appN === 'number') e.waitUntil((async () => { try { const c = await caches.open('ysg-app'); await c.put('/__appn', new Response(String(Math.max(0, d.appN | 0)))); } catch (err) {} })());
+});
+
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil((async () => {
     await setBadge();
-    const tag = e.notification.tag || '';
+    const tag = e.notification.tag || '', nt = e.notification.title || '', nb = e.notification.body || '', na = e.notification.timestamp || Date.now();
     const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of all) { if ('focus' in c) { try { c.postMessage({ ntf: tag }); } catch (err) {} return c.focus(); } }
-    return clients.openWindow('/?n=' + encodeURIComponent(tag));
+    for (const c of all) { if ('focus' in c) { try { c.postMessage({ ntf: tag, t: nt, b: nb, at: na }); } catch (err) {} return c.focus(); } }
+    return clients.openWindow('/?n=' + encodeURIComponent(tag) + '&nt=' + encodeURIComponent(nt) + '&nb=' + encodeURIComponent(nb) + '&na=' + na);
   })());
 });

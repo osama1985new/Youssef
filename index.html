@@ -3546,10 +3546,40 @@ function careViewLoad(){ if(careViewLoaded||role!=='view')return; careViewLoaded
 function careSafe(t){return t.indexOf('تحليل كيتون')>-1||t.indexOf('آخر نتيجة كيتون')>-1}
 function careKey(t){return (careSafe(t)||/^سكر /.test(t))?t:t.replace(/[0-9٠-٩]+/g,'#')}
 function careVisible(n){careViewLoad();var tk=lk(new Date()), D=settings.careDis||{}; return (n||[]).filter(function(t){return careSafe(t)?D[t]!==tk:!(D[careKey(t)]||D[t])})}
+/* notifications that reached the phone are pulled into the app and removed from the tray, so the bell and the icon show the same number */
+var lastBn=0, pkNew={};
+/* the icon badge is cleared while the app is open and shows the unseen count again when the app goes to the background */
+function applyIconBadge(){try{if(!navigator.setAppBadge)return; if(document.hidden&&lastBn>0)navigator.setAppBadge(lastBn); else navigator.clearAppBadge()}catch(_){}}
+document.addEventListener('visibilitychange',applyIconBadge);
+var PKEY='ysg-push-v1';
+function pushList(){try{var l=JSON.parse(localStorage.getItem(PKEY)||'[]')||[], lim=Date.now()-3*864e5; return l.filter(function(x){return x&&x.k&&(x.at||0)>lim})}catch(_){return []}}
+function pushSave(l){try{localStorage.setItem(PKEY,JSON.stringify(l.slice(-40)))}catch(_){}}
+function pushAdd(k,t,b,at){
+  if(!k)return false; var base=String(k).split(':')[0]; if(base==='generic'||base==='test'||!t)return false;
+  var l=pushList(); if(l.some(function(x){return x.k===k}))return false; l.push({k:String(k),t:String(t),b:String(b||''),at:at||Date.now()}); pushSave(l); return true;
+}
+var PEQ={tres:'tresrem',trY:'tresrem',visit:'visitrem',visitp:'visitrem',visitdone:'visitrem',med:'medrem',fast:'readrem',bed:'readrem',cgmfast:'readrem',cgmbed:'readrem',cgmr1:'readrem',cgmr2:'readrem'};
+function pushVisible(){
+  return pushList().filter(function(x){
+    var base=String(x.k).split(':')[0], rid=PEQ[base];
+    if(rid){var el=document.getElementById(rid); if(el&&!el.hidden&&el.innerHTML.trim())return false}
+    if((base==='g-low'||base==='g-high')&&(careN||[]).some(function(t){return /^سكر /.test(t)}))return false;
+    return true;
+  });
+}
+function pullDelivered(){
+  if(!('serviceWorker' in navigator))return;
+  navigator.serviceWorker.getRegistration().then(function(r){return r&&r.getNotifications()}).then(function(L){
+    if(!L||!L.length)return; var ch=false;
+    L.forEach(function(n){ if(pushAdd(n.tag,n.title,n.body,n.timestamp))ch=true; try{n.close()}catch(_){} });
+    try{careSet(careN)}catch(_){}
+  }).catch(function(){});
+}
 function careSet(n){
   careN=n; var b=$('#bellbtn'); if(!b)return; var bd=b.querySelector('.bdg');
-  var vis=careVisible(n), S=settings.careSeen||[], fresh=vis.filter(function(t){return S.indexOf(t)<0}), rc=remCount();
-  try{var bn=fresh.length+rc; if(navigator.setAppBadge){ if(bn>0)navigator.setAppBadge(bn); else navigator.clearAppBadge() }}catch(_){}
+  var vis=careVisible(n), S=settings.careSeen||[], fresh=vis.filter(function(t){return S.indexOf(t)<0}), rc=remCount()+pushVisible().filter(function(x){return !x.s}).length;
+  var bn=fresh.length+rc; lastBn=bn; applyIconBadge();
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({appN:bn})}catch(_){}
   if(fresh.length+rc){bd.hidden=false; bd.className='bdg'; bd.textContent=(fresh.length+rc)>9?'9+':String(fresh.length+rc)}
   else if(vis.length){bd.hidden=false; bd.className='bdg dot'; bd.textContent=''}
   else bd.hidden=true;
@@ -3564,19 +3594,22 @@ function careKind(t){
   if(/مخزون|باقي|يكفي|ينتهي|انتهى|انتهت|خلصت|منتهٍ|أسنان|شرائط|قلم|سينسر|السينسر|صلاحية/.test(t))return ['st','box']; return ['in','bell'];
 }
 function careList(){
-  var l=$('#cslist'), vis=careVisible(careN), rem=remItems(), nrem=remCount();
-  var sub=$('#cssub'); if(sub){var tot=vis.length+nrem; sub.textContent=tot?(tot===1?'تنبيه واحد':tot===2?'تنبيهان':tot<=10?tot+' تنبيهات':tot+' تنبيهًا'):''}
-  var ca=$('#csall'); if(ca)ca.hidden=!(vis.length+nrem);
-  if(!vis.length&&!rem){l.innerHTML='<div class="csempty ncempty"><span class="nci k-ok">'+ico('bell')+'</span><b>لا توجد تنبيهات</b></div>'; return}
+  var l=$('#cslist'), vis=careVisible(careN), rem=remItems(), nrem=remCount(), PV=pushVisible().slice().reverse(), npv=PV.length;
+  var sub=$('#cssub'); if(sub){var tot=vis.length+nrem+npv; sub.textContent=tot?(tot===1?'تنبيه واحد':tot===2?'تنبيهان':tot<=10?tot+' تنبيهات':tot+' تنبيهًا'):''}
+  var ca=$('#csall'); if(ca)ca.hidden=!(vis.length+nrem+npv);
+  if(!vis.length&&!rem&&!npv){l.innerHTML='<div class="csempty ncempty"><span class="nci k-ok">'+ico('bell')+'</span><b>لا توجد تنبيهات</b></div>'; return}
   function card(t,i){var pp=t.split(' · '), tt=pp[0], tm=pp.length>1?pp.slice(1).join(' · '):'', k=careKind(t), nw=!!careNew[t];
     return '<div class="ncard k-'+k[0]+(nw?' isnew':'')+'"><span class="nci" aria-hidden="true">'+ico(k[1])+'</span><div class="ncb"><div class="nct">'+esc(tt)+'</div><div class="ncm">'+(tm?'<time>'+esc(tm)+'</time>':'')+(nw?'<span class="csnew">جديد</span>':'')+'</div></div><button type="button" class="csdis ncx" data-ci="'+i+'" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>'}
   var H=[], O=[]; vis.forEach(function(t,i){((/^سكر |تحليل كيتون|نتيجة كيتون/.test(t))?H:O).push(card(t,i))});
+  function pcard(x){var k=careKind((x.t||'')+' '+(x.b||'')), tm=''; try{tm=new Date(x.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}catch(_){}
+    var nw=!!pkNew[x.k]; return '<div class="ncard k-'+k[0]+(nw?' isnew':'')+'"><span class="nci" aria-hidden="true">'+ico(k[1])+'</span><div class="ncb"><div class="nct">'+esc(String(x.t).replace(/^\S+\s/,''))+'</div><div class="ncm">'+esc(x.b)+(tm?' · <time>'+tm+'</time>':'')+(nw?'<span class="csnew">جديد</span>':'')+'</div></div><button type="button" class="csdis ncx pkdis" data-pk="'+esc(x.k)+'" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>'}
   function sec(n,c){return '<div class="ncsec"><span>'+n+'</span><em>'+c+'</em></div>'}
-  l.innerHTML=(H.length?sec('تحتاج انتباهك',H.length)+H.join(''):'')+(rem?sec('تذكيرات',nrem)+'<div class="csrem ncrem">'+rem+'</div>':'')+(O.length?sec('المخزون والمتابعة',O.length)+O.join(''):'');
+  l.innerHTML=PV.map(pcard).join('')+(H.length?sec('تحتاج انتباهك',H.length)+H.join(''):'')+(rem?sec('تذكيرات',nrem)+'<div class="csrem ncrem">'+rem+'</div>':'')+(O.length?sec('المخزون والمتابعة',O.length)+O.join(''):'');
 }
 function careSync(body){ if(role==='view'){try{localStorage.setItem('ysg-care-v1',JSON.stringify({s:settings.careSeen||[],d:settings.careDis||{}}))}catch(_){} return Promise.resolve()} return api(Object.assign({action:'care'},body)).then(function(r){if(r&&r.settings){if(r.settings.careSeen)settings.careSeen=r.settings.careSeen; if(r.settings.careDis)settings.careDis=r.settings.careDis; careSet(careN)}}).catch(function(){})}
 function careOpen(){
   var vis=careVisible(careN), S=settings.careSeen||[]; careNew={}; vis.forEach(function(t){if(S.indexOf(t)<0)careNew[t]=1});
+  var pl=pushList(); pkNew={}; pl.forEach(function(x){if(!x.s)pkNew[x.k]=1}); if(pl.some(function(x){return !x.s})){pushSave(pl.map(function(x){x.s=1; return x})); setTimeout(function(){careSet(careN)},0)}
   careList(); $('#caresheet').hidden=false; document.body.classList.add('csopen'); try{$('#csclose').focus({preventScroll:true}); $('#caresheet .cspanel').scrollTop=0}catch(_){}
   if(vis.some(function(t){return careNew[t]})){settings.careSeen=vis.slice(); careSet(careN); careSync({seen:vis})}
 }
@@ -3584,11 +3617,15 @@ function careClearAll(){
   var vis=careVisible(careN), tk=lk(new Date()), o={}; vis.forEach(function(t){o[careKey(t)]=tk});
   if(vis.length){settings.careDis=Object.assign({},settings.careDis||{},o); careSync({dis:o})}
   for(var k=0;k<12;k++){var b=document.querySelector('#readrem [data-remdis]'); if(!b)break; b.click()}
+  var pv=pushVisible().map(function(x){return x.k}); if(pv.length)pushSave(pushList().filter(function(x){return pv.indexOf(x.k)<0}));
   careSet(careN); careList();
 }
-function careClose(){$('#caresheet').hidden=true; document.body.classList.remove('csopen'); careNew={}; careList()}
+function careClose(){$('#caresheet').hidden=true; document.body.classList.remove('csopen'); careNew={}; pkNew={}; careList()}
 document.addEventListener('click',function(e){
-  var d=e.target.closest&&e.target.closest('.csdis'); if(!d)return;
+  var pk=e.target.closest&&e.target.closest('.pkdis'); if(pk){var kk=pk.dataset.pk; pushSave(pushList().filter(function(x){return x.k!==kk})); careSet(careN); careList(); return}
+});
+document.addEventListener('click',function(e){
+  var d=e.target.closest&&e.target.closest('.csdis:not(.pkdis)'); if(!d)return;
   var vis=careVisible(careN), t=vis[+d.dataset.ci]; if(!t)return; var tk=lk(new Date()), o={}; o[careKey(t)]=tk;
   settings.careDis=Object.assign({},settings.careDis||{},o); careSet(careN); careSync({dis:o});
 });
@@ -5705,10 +5742,10 @@ function focusId(id){[0,150,500].forEach(function(d){setTimeout(function(){var a
 function showFocusA(){
   [0,150,500].forEach(function(d){setTimeout(function(){var a=$('#a'); if(!a)return; try{a.focus({preventScroll:true})}catch(_){} var c=a.closest('.field')||a; c.scrollIntoView({block:'center',behavior:'smooth'})},d)});
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',function(ev){if(ev.data&&ev.data.ntf)openFromNotif(ev.data.ntf)})}
-window.addEventListener('load',function(){try{var q=new URLSearchParams(location.search).get('n'); if(q){history.replaceState(null,'',location.pathname); var t0=0,iv=setInterval(function(){t0++; if((authed&&typeof entries!=='undefined'&&entries.length)||t0>25){clearInterval(iv); if(authed)openFromNotif(q)}},300)}}catch(_){}});
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',function(ev){if(ev.data&&ev.data.ntf){try{pushAdd(ev.data.ntf,ev.data.t,ev.data.b,ev.data.at); careSet(careN)}catch(_){} openFromNotif(ev.data.ntf)}})}
+window.addEventListener('load',function(){try{var sp=new URLSearchParams(location.search), q=sp.get('n'); if(q){try{pushAdd(q,sp.get('nt'),sp.get('nb'),+sp.get('na')||Date.now())}catch(_){} history.replaceState(null,'',location.pathname); var t0=0,iv=setInterval(function(){t0++; if((authed&&typeof entries!=='undefined'&&entries.length)||t0>25){clearInterval(iv); if(authed)openFromNotif(q)}},300)}}catch(_){}});
 
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){}); setTimeout(pullDelivered,1500); setInterval(function(){if(!document.hidden)pullDelivered()},45000)}); document.addEventListener('visibilitychange',function(){if(!document.hidden)pullDelivered()})}
 function b64uToU8(b){var p=(b+'===').slice(0,b.length+(4-b.length%4)%4).replace(/-/g,'+').replace(/_/g,'/'), r=atob(p), u=new Uint8Array(r.length); for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i); return u}
 function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
 async function pushState(){
