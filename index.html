@@ -3259,8 +3259,8 @@ var siteAuto={v:'',k:''};
 function renderModeHint(){
   try{renderSiteLine()}catch(_){}
   var mh=$('#modehint'); if(!mh)return; var txt='';
-  if(imode==='tres'&&num($('#t').value)>0){var ns=nextSite(); if(ns.last)txt='آخر حقنة: '+ns.last+(ns.needle==='reuse'?' · بنفس السن':ns.needle==='new'?' · بسن جديد':'')}
-  else if(imode!=='tres'&&num($('#a').value)>0){var L=prep().filter(function(e){return e.apidra>0&&e.site&&e.id!==editingId}), l=L[L.length-1]; if(l)txt='آخر حقنة أبيدرا: '+(SITE_LABEL[l.site]||'')+(l.needle==='reuse'?' · بنفس السن':l.needle==='new'?' · بسن جديد':'')}
+  if(false){var ns=nextSite(); if(ns.last)txt='آخر حقنة: '+ns.last+(ns.needle==='reuse'?' · بنفس السن':ns.needle==='new'?' · بسن جديد':'')}
+  else if(false){var L=prep().filter(function(e){return e.apidra>0&&e.site&&e.id!==editingId}), l=L[L.length-1]; if(l)txt='آخر حقنة أبيدرا: '+(SITE_LABEL[l.site]||'')+(l.needle==='reuse'?' · بنفس السن':l.needle==='new'?' · بسن جديد':'')}
   var was=mh.hidden||!mh.textContent; mh.textContent=txt; mh.hidden=!txt; if(txt&&was)snd('tick');
 }
 function nextSite(){
@@ -3607,13 +3607,11 @@ function renderCare(E){
 }
 function injHint(){
   var el=$('#injhint'), msgs=[];
-  if($('#needle').value==='reuse'&&num($('#a').value)>0)msgs.push('هذا نفس سن قلم أبيدرا المستخدم. يُفضَّل تغييره.');
-  if($('#needleT').value==='reuse'&&num($('#t').value)>0)msgs.push('هذا نفس سن قلم ترسيبا المستخدم. يُفضَّل تغييره.');
   var site=$('#site').value;
   if(site){
     var inj=prep().filter(function(e){return (e.apidra>0||e.tresiba>0)&&e.site&&e.id!==editingId});
     var last=inj[inj.length-1];
-    if(last&&last.site===site&&Date.now()-last.d.getTime()<2*DAY)msgs.push('هذا نفس مكان آخر حقنة ('+SITE_LABEL[site]+'). يُفضَّل تغييره.');
+    
   }
   el.textContent=msgs.join(' '); el.hidden=!msgs.length;
 }
