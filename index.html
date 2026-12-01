@@ -2155,6 +2155,13 @@ button:not(:disabled):not([data-go=add]):not(.qmenu button):active{transform:sca
 /* clearer 'read from sensor' button */
 .cgmbtn{width:100%;min-height:46px;margin-top:10px;padding:10px 6px;border-radius:13px;border:1.5px solid color-mix(in srgb,var(--accent,#0D7480) 55%,transparent);background:color-mix(in srgb,var(--accent,#0D7480) 12%,transparent);color:var(--ink);font-size:14.5px;font-weight:700;white-space:nowrap;transition:transform .14s,background .2s}
 .cgmbtn:active{background:color-mix(in srgb,var(--accent,#0D7480) 22%,transparent)}
+
+svg[data-scr]{touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:crosshair}
+.scrln{position:absolute; width:1.5px; margin-left:-.75px; background:var(--muted); opacity:.7; pointer-events:none; z-index:5}
+.scrdt{position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; border:2.5px solid var(--surface); box-shadow:0 0 0 1px var(--line),0 2px 6px rgba(0,0,0,.25); pointer-events:none; z-index:6}
+.scrtp{position:absolute; top:-34px; transform:translateX(-50%); z-index:7; pointer-events:none; white-space:nowrap; display:flex; gap:7px; align-items:baseline; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:4px 10px; box-shadow:0 4px 14px rgba(0,0,0,.18); font-size:12px}
+.scrtp b{font-size:15px; font-weight:700}
+.scrtp span{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -3702,12 +3709,47 @@ function heroGauge(g){
   return '<div class="gauge" aria-hidden="true"><div class="gz"><i class="ex l" style="width:'+cw+'%"></i><i class="l" style="width:'+(a-cw)+'%"></i><i class="o" style="width:'+(b-a)+'%"></i><i class="h" style="width:'+(100-cw-b)+'%"></i><i class="ex h" style="width:'+cw+'%"></i></div><b class="gm" style="left:'+m+'%"></b></div>'+
     '<div class="gl"><span style="left:'+cw+'%">'+lo+'</span><span style="left:'+a+'%">'+settings.low+'</span><span style="left:'+b+'%">'+settings.high+'</span><span style="left:'+(100-cw)+'%">'+hi+'</span></div>';
 }
+var SCR={};
+function scrubReg(id,W,H,none,pts){SCR[id]={W:W,H:H,none:none,pts:pts}}
+(function(){
+  var act=null;
+  function geo(svg,d){var r=svg.getBoundingClientRect(),sx=r.width/d.W,sy=r.height/d.H,ox=0,oy=0;
+    if(!d.none){var k=Math.min(sx,sy);ox=(r.width-d.W*k)/2;oy=(r.height-d.H*k)/2;sx=sy=k}
+    return {r:r,sx:sx,sy:sy,ox:ox,oy:oy}}
+  function upd(ev){
+    var a=act, g=geo(a.svg,a.d), px=ev.clientX-g.r.left, best=null, bd=1e9;
+    a.d.pts.forEach(function(p){var dx=Math.abs(g.ox+p.x*g.sx-px); if(dx<bd){bd=dx;best=p}});
+    if(!best)return;
+    var par=a.svg.parentElement, pr=par.getBoundingClientRect(),
+        cx=g.r.left-pr.left+g.ox+best.x*g.sx, cy=g.r.top-pr.top+g.oy+best.y*g.sy, e=best.e;
+    a.ln.style.left=cx+'px'; a.ln.style.top=(g.r.top-pr.top)+'px'; a.ln.style.height=g.r.height+'px';
+    a.dt.style.left=cx+'px'; a.dt.style.top=cy+'px';
+    var c='var(--'+status(e.glucose)[0]+')'; a.dt.style.background=c;
+    var d=e.d, today=d.toDateString()===new Date().toDateString(),
+        lab=e.sn?'الحساس':slotLbl(e);
+    a.tp.innerHTML='<b>'+e.glucose+'</b><span>'+(today?'':d.toLocaleDateString(LOC,{weekday:'short'})+' ')+timeStr(d)+(lab?' · '+esc(lab):'')+'</span>';
+    var w=a.tp.offsetWidth, L=Math.max(w/2,Math.min(pr.width-w/2,cx));
+    a.tp.style.left=L+'px';
+  }
+  function end(){if(!act)return; act.ln.remove();act.dt.remove();act.tp.remove(); act=null}
+  document.addEventListener('pointerdown',function(ev){
+    var svg=ev.target.closest&&ev.target.closest('svg[data-scr]'); if(!svg||!SCR[svg.getAttribute('data-scr')])return;
+    end(); var par=svg.parentElement; if(getComputedStyle(par).position==='static')par.style.position='relative';
+    var mk=function(c){var n=document.createElement('div'); n.className=c; par.appendChild(n); return n};
+    act={svg:svg,d:SCR[svg.getAttribute('data-scr')],ln:mk('scrln'),dt:mk('scrdt'),tp:mk('scrtp')};
+    try{svg.setPointerCapture(ev.pointerId)}catch(_){}
+    upd(ev);
+  });
+  document.addEventListener('pointermove',function(ev){if(act)upd(ev)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){document.addEventListener(t,end)});
+})();
 function heroSpark(E){
   var now=Date.now(), t0=now-DAY, pts=E.filter(function(e){var t=e.d.getTime(); return e.glucose!=null&&t>=t0&&t<=now}).sort(function(a,b){return a.d-b.d});
   if(pts.length<2)return '';
   var W=300,H=64,pad=6, vs=pts.map(function(e){return e.glucose}), lo=Math.min(Math.min.apply(null,vs),settings.low)-15, hi=Math.max(Math.max.apply(null,vs),settings.high)+15, y=function(v){return H-pad-(v-lo)/(hi-lo)*(H-2*pad)}, x=function(t){return pad+(t-t0)/DAY*(W-2*pad)};
   var d=pts.map(function(e,i){return (i?'L':'M')+x(e.d.getTime()).toFixed(1)+' '+y(e.glucose).toFixed(1)}).join(' '), lp=pts[pts.length-1];
-  return '<div class="spark"><span class="spl">آخر 24 ساعة</span><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="اتجاه السكر خلال آخر 24 ساعة"><rect x="0" y="'+y(settings.high).toFixed(1)+'" width="'+W+'" height="'+(y(settings.low)-y(settings.high)).toFixed(1)+'" class="sb"/><path d="'+d+'" class="sl"/><circle cx="'+x(lp.d.getTime()).toFixed(1)+'" cy="'+y(lp.glucose).toFixed(1)+'" r="3.4" class="sd"/></svg></div>';
+  scrubReg('h',W,H,true,pts.map(function(e){return {x:x(e.d.getTime()),y:y(e.glucose),e:e}}));
+  return '<div class="spark"><span class="spl">آخر 24 ساعة</span><svg data-scr="h" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="اتجاه السكر خلال آخر 24 ساعة"><rect x="0" y="'+y(settings.high).toFixed(1)+'" width="'+W+'" height="'+(y(settings.low)-y(settings.high)).toFixed(1)+'" class="sb"/><path d="'+d+'" class="sl"/><circle cx="'+x(lp.d.getTime()).toFixed(1)+'" cy="'+y(lp.glucose).toFixed(1)+'" r="3.4" class="sd"/></svg></div>';
 }
 function renderHero(E){
   var tk=lk(new Date());
@@ -3746,7 +3788,8 @@ function chartSVG(E,startMs,nDays,label){
   var W=360,H=200,pl=34,pr=8,pt=10,pb=26;
   function X(t){return pl+(t-startMs)/span*(W-pl-pr)}
   function Y(v){return pt+(yMax-v)/(yMax-yMin)*(H-pt-pb)}
-  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">';
+  var sid='c'+nDays; scrubReg(sid,W,H,false,pts.map(function(p){return {x:X(p.d.getTime()),y:Y(p.glucose),e:p}}));
+  var s='<svg data-scr="'+sid+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">';
   s+='<rect x="'+pl+'" y="'+Y(settings.high)+'" width="'+(W-pl-pr)+'" height="'+(Y(settings.low)-Y(settings.high))+'" fill="var(--ok)" fill-opacity=".13"/>';
   var gstep=nDays>31?7:1;
   for(var k=0;k<=nDays;k+=gstep){var gx=X(startMs+k*DAY); s+='<line x1="'+gx+'" y1="'+pt+'" x2="'+gx+'" y2="'+(H-pb)+'" stroke="var(--line)" stroke-width="1"/>'}
