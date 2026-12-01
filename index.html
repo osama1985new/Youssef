@@ -3962,6 +3962,9 @@ function renderStore(){
   el.classList.toggle('bad',!!(loaded&&mode==='cloud'?false:(loaded&&syncErr)));
   el.querySelector('span').textContent=txt; el.setAttribute('aria-label',txt); el.setAttribute('title',txt); el.setAttribute('role','button');
 }
+(function(){var el=document.getElementById('store'); if(!el)return;
+  el.addEventListener('click',function(){var t=el.getAttribute('aria-label')||''; if(!t)return;
+    toast(el.classList.contains('local')||el.classList.contains('bad')?t:'بياناتك محفوظة على الخادم ومتزامنة مع باقي الهواتف')})})();
 function gmsg(){
   var el=$('#gmsg'), v=num($('#g').value);
   if(v==null||isNaN(v)||v<=0){el.textContent=''; el.className='msg'; return}
