@@ -98,7 +98,7 @@ function cleanEntry(e) {
   const needleT = tresiba > 0 && (e.needleT === 'new' || e.needleT === 'reuse') ? e.needleT : null;
   const site = SITE_KEYS.includes(e.site) ? e.site : null;
   const tresibaTime = tresiba > 0 && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(e.tresibaTime || '')) ? e.tresibaTime : null;
-  return { id, ts: ts.toISOString(), slot: e.slot, glucose, apidra, tresiba, carbs, ...(e.cx === true ? { cx: true } : {}), meal, note: String(e.note || '').slice(0, 300), needle, needleT, site, supp, tresibaTime, corr: e.corr === true && apidra > 0, ketT, ketV };
+  return { id, ts: ts.toISOString(), slot: e.slot, glucose, apidra, tresiba, carbs, ...(e.cx === true ? { cx: true } : {}), ...(e.sn === true ? { sn: true } : {}), meal, note: String(e.note || '').slice(0, 300), needle, needleT, site, supp, tresibaTime, corr: e.corr === true && apidra > 0, ketT, ketV };
 }
 
 const SETTING_RANGES = { low: [40, 120], high: [120, 400], plan: [0.5, 100], icr: [1, 150], icrBf: [1, 150], icrLn: [1, 150], icrDn: [1, 150], isf: [5, 400], target: [70, 200], maxd: [0.5, 50], a1cVal: [3, 20], ketHigh: [180, 500], ketHours: [1, 8], wt: [20, 250], ht: [100, 230], bps: [60, 230], bpd: [30, 150], stripN: [1, 500], needleN: [1, 1000], needleUsed: [0, 1000], stockA: [0, 50], stockT: [0, 50], primeU: [0, 10], stockDays: [1, 60], fixBf: [0.5, 100], fixLn: [0.5, 100], fixDn: [0.5, 100] };
@@ -422,7 +422,7 @@ async function autoCgm(host, now) {
   const ageMin = (now - Date.parse(r.ts)) / 60000;
   if (!(ageMin <= 20) || ageMin < -5) { await release(claimed); return []; }
   for (const j of claimed) {
-    const e = cleanEntry({ id: j.id, ts: r.ts, slot: j.slot, glucose: r.mg, note: 'تسجيل تلقائي من الحساس' });
+    const e = cleanEntry({ id: j.id, ts: r.ts, slot: j.slot, glucose: r.mg, sn: true, note: 'تسجيل تلقائي من الحساس' });
     if (!e) { await release([j]); continue; }
     try {
       await redis(['HSET', 'ysg:entries', e.id, JSON.stringify(e)]);
