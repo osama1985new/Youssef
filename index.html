@@ -2478,7 +2478,7 @@ button:not(:disabled):not([data-go=add]):not(.qmenu button):active{transform:sca
     <div class="two cen one"><div class="field"><label for="sstockd">نبّهني قبل نفاده بـ (يوم)</label><input id="sstockd" type="text" inputmode="numeric" placeholder="14"></div></div>
     <div class="small" id="stocktxt"></div>
     <h3>شرائط قياس السكر</h3>
-    <p class="small">كل قراءة سكر تُحتسب شريطًا. يحسب البرنامج المتبقي وينبّهك عند بقاء 5 شرائط.</p>
+    <p class="small">كل قراءة سكر بالشريط تُحتسب شريطًا، وقراءات الحساس لا تُحتسب. يحسب البرنامج المتبقي وينبّهك عند بقاء 5 شرائط.</p>
     <div class="two cen one"><div class="field"><label for="sstripn">عدد شرائط العلبة</label><input id="sstripn" type="text" inputmode="numeric" placeholder="50"></div></div>
     <div class="two cen one"><div class="field"><label for="sstripd">بداية الاستخدام</label><input id="sstripd" type="datetime-local"></div></div>
     <div id="stripbox" class="stripbox"></div>
@@ -2816,7 +2816,7 @@ var LS_Q='ysg-queue-v1', LS_SNAP='ysg-snap-v2';
 function qGet(){return lsGet(LS_Q,[])}
 function mergeQueue(){qGet().forEach(function(d){entries=entries.filter(function(e){return e.id!==d.id}).concat([d])})}
 var settingsLoaded=false;
-var cgmReady=false, cgmInfo=null, SENSOR_DAYS=15;
+var cgSn=null, cgmReady=false, cgmInfo=null, SENSOR_DAYS=15;
 function cgmStat(){
   var box=$('#cgmbox'); if(!box)return; var on=!!($('#scgm')&&$('#scgm').checked); box.hidden=!on; if(!on)return;
   var sd=$('#ssensor')&&$('#ssensor').value||settings.sensorStart||'', se=$('#cgmsen'), ls=$('#cgmlast'), wr=$('#cgmwarn'), now=Date.now();
@@ -2847,7 +2847,7 @@ document.addEventListener('click',async function(e){
     if(r&&r.ok){
       cgmInfo={ok:Date.now(),err:null}; try{cgmStat()}catch(_){}
       if(r.ageMin>10){toast('آخر قراءة قديمة (من '+r.ageMin+' دقيقة). لم تُكتب.')}
-      else{var g=$('#g'); g.value=String(r.mg); g.dispatchEvent(new Event('input',{bubbles:true})); toast('تم سحب القراءة')}
+      else{cgSn=Number(r.mg); var g=$('#g'); g.value=String(r.mg); g.dispatchEvent(new Event('input',{bubbles:true})); toast('تم سحب القراءة')}
     }else toast(CGM_MSG[r&&r.error]||'تعذّرت القراءة من الحساس.');
   }catch(x){toast(CGM_MSG[x&&x.code]||'تعذّرت القراءة من الحساس.')}
   b.disabled=false; b.textContent=t0;
@@ -3461,7 +3461,7 @@ function dtv(v){return !v?'':v.length===10?v+'T00:00':v}
 function startOf(v){return new Date(dtv(v))}
 function stripInfo(E){
   if(!settings.stripStart)return null;
-  var total=settings.stripN||50, st=startOf(settings.stripStart), used=(E||prep()).filter(function(e){return e.glucose!=null&&e.d>=st}).length;
+  var total=settings.stripN||50, st=startOf(settings.stripStart), used=(E||prep()).filter(function(e){return e.glucose!=null&&e.d>=st&&!e.sn&&e.note!=='تسجيل تلقائي من الحساس'}).length;
   return {total:total,used:used,left:total-used};
 }
 function needleInfo(E){
@@ -5644,8 +5644,8 @@ $('#f').addEventListener('submit',async function(ev){
   }
   var btn=$('#save'); btn.disabled=true; sndUnlock();
   try{
-    var docNew={id:editingId||undefined,ts:d.toISOString(),slot:slot,glucose:g,apidra:a>0?a:null,tresiba:t>0?t:null,carbs:carbs>0?carbs:null,cx:cx?true:undefined,meal:items,note:note,needle:a>0?($('#needle').value||null):null,needleT:t>0?($('#needleT').value||null):null,site:(a>0||t>0)?($('#site').value||null):null,supp:supp,tresibaTime:t>0?(pad(d.getHours())+':'+pad(d.getMinutes())):null,corr:(a>0&&!items.length)?$('#corr').checked:false,ketT:ket.t,ketV:ket.v}; await addEntry(docNew); forceDup=false; var undoId=editingId?null:docNew.id;
-    ['g','a','t','n','m1n','m1c','m2n','m2c'].forEach(function(i){$('#'+i).value=''});
+    var docNew={id:editingId||undefined,ts:d.toISOString(),slot:slot,glucose:g,apidra:a>0?a:null,tresiba:t>0?t:null,carbs:carbs>0?carbs:null,cx:cx?true:undefined,sn:((cgSn!=null&&cgSn===g)||(editingId&&(entries.find(function(x){return x.id===editingId})||{}).sn&&(entries.find(function(x){return x.id===editingId})||{}).glucose===g))?true:undefined,meal:items,note:note,needle:a>0?($('#needle').value||null):null,needleT:t>0?($('#needleT').value||null):null,site:(a>0||t>0)?($('#site').value||null):null,supp:supp,tresibaTime:t>0?(pad(d.getHours())+':'+pad(d.getMinutes())):null,corr:(a>0&&!items.length)?$('#corr').checked:false,ketT:ket.t,ketV:ket.v}; await addEntry(docNew); forceDup=false; var undoId=editingId?null:docNew.id;
+    ['g','a','t','n','m1n','m1c','m2n','m2c'].forEach(function(i){$('#'+i).value=''}); cgSn=null;
     var wasEdit=!!editingId; setEditing(null); $('#needle').value=''; $('#needleT').value=''; $('#site').value=''; $('#ttime').value=''; imode=defMode(); lastMode=null; keepSlot=null; clearKet(); setSupp([]); syncInj();
     mealItems=[]; renderMeal(); tAsked=false; $('#slot').value=defaultSlot();
     setNow(); if(cx)toast('حُفظ. تنبيه: كارب الوجبة غير مكتمل لوجود صنف مجهول الكارب'); else if(undoId)showUndo(undoId,lastQueued); else toast(lastQueued?'حُفظ على الهاتف وسيُرسل عند عودة الإنترنت':'تم التعديل'); render(); if(wasEdit)go('log');
@@ -5714,7 +5714,7 @@ function openFromNotif(tag){
     go('add'); setMode('read'); $('#slot').value=sl2; try{$('#slot').dispatchEvent(new Event('change'))}catch(_){} syncInj(); showForm();
     if(!(settings.cgm&&cgmReady)){focusId('g'); return}
     api({action:'cgm'}).then(function(r){
-      if(r&&r.ok&&r.ageMin<=10){var g=$('#g'); g.value=String(r.mg); g.dispatchEvent(new Event('input',{bubbles:true})); setTimeout(function(){var sv=$('#save'); if(sv&&!sv.disabled)sv.click()},50)}
+      if(r&&r.ok&&r.ageMin<=10){cgSn=Number(r.mg); var g=$('#g'); g.value=String(r.mg); g.dispatchEvent(new Event('input',{bubbles:true})); setTimeout(function(){var sv=$('#save'); if(sv&&!sv.disabled)sv.click()},50)}
       else{toast(r&&r.ok?'آخر قراءة قديمة. اكتبها يدويًا.':'تعذّرت القراءة من الحساس.'); focusId('g')}
     }).catch(function(x){toast(CGM_MSG[x&&x.code]||'تعذّرت القراءة من الحساس.'); focusId('g')});
   }
