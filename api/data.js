@@ -356,10 +356,13 @@ async function entryAlerts(e, existed, srcEp, host) {
   let st = {}; try { st = JSON.parse(await redis(['GET', 'ysg:settings']) || '{}') || {}; } catch (x) {}
   const c = cairo(Date.parse(e.ts)), tm = t12(String(c.h).padStart(2, '0') + ':' + String(c.m).padStart(2, '0')), msgs = [];
   const fm = n => (Number.isInteger(n) ? String(n) : String(n).replace(/\.0+$/, ''));
-  if (e.glucose != null && e.glucose < (st.low || 90)) msgs.push({ t: (e.glucose < 70 ? 'عاجل: ' : '') + 'سكر منخفض', b: e.glucose + ' سُجِّل الساعة ' + tm + '. اتبع خطة الطبيب للهبوط وأعد القياس بعد 15 دقيقة', tag: 'g-low' });
+  const SLN = { fast: 'صائم', bf_before: 'قبل الفطار', bf_after: 'بعد الفطار', ln_before: 'قبل الغداء', ln_after: 'بعد الغداء', dn_before: 'قبل العشاء', dn_after: 'بعد العشاء', bed: 'قبل النوم', other: 'عشوائي' };
+  const slotTxt = SLN[e.slot] ? ' · ' + SLN[e.slot] : '';
+  const doseTxt = e.apidra > 0 ? ' · ' + (e.corr ? 'جرعة تصحيحية' : 'أبيدرا') + ' ' + fm(e.apidra) + ' وحدة' : '';
+  if (e.glucose != null && e.glucose < (st.low || 90)) msgs.push({ t: (e.glucose < 70 ? 'عاجل: ' : '') + 'سكر منخفض' + slotTxt + doseTxt, b: e.glucose + ' سُجِّل الساعة ' + tm + '. اتبع خطة الطبيب للهبوط وأعد القياس بعد 15 دقيقة', tag: 'g-low' });
   if (e.glucose != null && e.glucose > Math.min(st.high || 200, 200)) {
     const dose = 'قد يلزم جرعة تصحيح بعد الرجوع لخطة الطبيب';
-    msgs.push({ t: 'سكر مرتفع', b: e.glucose + ' سُجِّل الساعة ' + tm + '. ' + dose + (e.glucose > 300 ? '، وقِس الكيتونات حسب الخطة' : ''), tag: 'g-high' });
+    msgs.push({ t: 'سكر مرتفع' + slotTxt + doseTxt, b: e.glucose + ' سُجِّل الساعة ' + tm + '. ' + dose + (e.glucose > 300 ? '، وقِس الكيتونات حسب الخطة' : ''), tag: 'g-high' });
   }
   if (msgs.length) await notifyOthers(msgs, null, host);
 }
