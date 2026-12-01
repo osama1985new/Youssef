@@ -2162,6 +2162,9 @@ svg[data-scr]{touch-action:pan-y; -webkit-user-select:none; user-select:none; -w
 .scrtp{position:absolute; top:-34px; transform:translateX(-50%); z-index:7; pointer-events:none; white-space:nowrap; display:flex; gap:7px; align-items:baseline; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:4px 10px; box-shadow:0 4px 14px rgba(0,0,0,.18); font-size:12px}
 .scrtp b{font-size:15px; font-weight:700}
 .scrtp span{color:var(--muted)}
+
+.trd{display:inline-flex; align-self:center; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:color-mix(in srgb,var(--st,var(--muted)) 16%,transparent); color:var(--st,var(--muted)); margin-inline-start:2px}
+.trd svg{width:16px; height:16px; margin:0!important; transition:transform .3s}
 </style>
 </head>
 <body>
@@ -3758,9 +3761,16 @@ function renderHero(E){
   var last=gs[gs.length-1];
   var ap=T.reduce(function(s,e){return s+(e.apidra>0?e.apidra:0)},0), tr=T.reduce(function(s,e){return s+(e.tresiba>0?e.tresiba:0)},0);
   var st=last?status(last.glucose):null;
+  var trd='';
+  try{var pv=gs.length>1?gs[gs.length-2]:null;
+    if(last&&pv){var mi=(last.d-pv.d)/6e4;
+      if(mi>=10&&mi<=60){var rt=(last.glucose-pv.glucose)/mi, ar=Math.abs(rt), dg=ar<1?0:ar<=2?45:90, sg=rt<0?1:-1, rot=dg===0?0:sg*dg,
+        nm=dg===0?'ثابت تقريبًا':(rt>0?'صاعد':'نازل')+(dg===90?' بسرعة':'');
+        trd='<span class="trd" title="اتجاه تقريبي من آخر قراءتين" aria-label="'+nm+'"><svg viewBox="0 0 24 24" style="transform:rotate('+rot+'deg)" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>'}}
+  }catch(_){}
   var h=$('#hero'); h.dataset.s=st?st[0]:'none'; var _pv=window._heroPrev;
   h.innerHTML=
-    '<div class="hero-top"><div><p class="eyebrow">آخر قراءة</p><p class="big"><span class="num">'+(last?fmt(last.glucose):'—')+'</span><span class="unit">mg/dL</span></p></div>'+
+    '<div class="hero-top"><div><p class="eyebrow">آخر قراءة</p><p class="big"><span class="num">'+(last?fmt(last.glucose):'—')+'</span><span class="unit">mg/dL</span>'+trd+'</p></div>'+
     (st?'<span class="pill '+st[0]+'">'+st[1]+'</span>':'')+'</div>'+
     '<p class="meta">'+(last?esc(slotLbl(last))+' · '+relDay(last.d)+' '+timeStr(last.d):'سجّل أول قراءة من النموذج أدناه.')+'</p>'+(last?heroGauge(last.glucose)+heroSpark(E):'')+
     '<div class="tiles"><div class="a"><span>وحدات أبيدرا اليوم</span><b>'+fmt(ap)+'</b></div><div class="t"><span>وحدات ترسيبا اليوم</span><b>'+fmt(tr)+'</b></div><div class="r"><span>عدد قراءات اليوم</span><b>'+gs.filter(function(e){return lk(e.d)===tk}).length+'</b></div></div>'+(suppToday(T)?'<p class="suppline">'+suppToday(T)+'</p>':'');
