@@ -2165,6 +2165,10 @@ svg[data-scr]{touch-action:pan-y; -webkit-user-select:none; user-select:none; -w
 
 .trd{display:inline-flex; align-self:center; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:color-mix(in srgb,var(--st,var(--muted)) 16%,transparent); color:var(--st,var(--muted)); margin-inline-start:2px}
 .trd svg{width:16px; height:16px; margin:0!important; transition:transform .3s}
+
+#storetip{position:fixed; z-index:60; max-width:220px; padding:6px 10px; border-radius:10px; background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.16); font-size:11.5px; line-height:1.5; opacity:0; transform:translateY(-4px); transition:opacity .18s,transform .18s; pointer-events:none}
+#storetip.on{opacity:1; transform:none}
+#storetip::before{content:""; position:absolute; top:-5px; left:var(--ax,50%); width:8px; height:8px; margin-left:-4px; background:inherit; border-top:1px solid var(--line); border-left:1px solid var(--line); transform:rotate(45deg)}
 </style>
 </head>
 <body>
@@ -3964,7 +3968,14 @@ function renderStore(){
 }
 (function(){var el=document.getElementById('store'); if(!el)return;
   el.addEventListener('click',function(){var t=el.getAttribute('aria-label')||''; if(!t)return;
-    toast(el.classList.contains('local')||el.classList.contains('bad')?t:'بياناتك محفوظة على الخادم ومتزامنة مع باقي الهواتف')})})();
+    var m=el.classList.contains('local')||el.classList.contains('bad')?t:'بياناتك محفوظة ومتزامنة مع باقي الهواتف';
+    var old=document.getElementById('storetip'); if(old){old.remove(); clearTimeout(window._stT)}
+    var r=el.getBoundingClientRect(), tp=document.createElement('div'); tp.id='storetip'; tp.setAttribute('role','status'); tp.textContent=m; document.body.appendChild(tp);
+    var w=tp.offsetWidth, cx=r.left+r.width/2, L=Math.max(8,Math.min(innerWidth-w-8,cx-w/2));
+    tp.style.top=(r.bottom+8)+'px'; tp.style.left=L+'px'; tp.style.setProperty('--ax',(cx-L)+'px');
+    requestAnimationFrame(function(){tp.classList.add('on')});
+    window._stT=setTimeout(function(){tp.classList.remove('on'); setTimeout(function(){tp.remove()},200)},3200)});
+  document.addEventListener('pointerdown',function(e){var tp=document.getElementById('storetip'); if(tp&&!el.contains(e.target))tp.remove()})})();
 function gmsg(){
   var el=$('#gmsg'), v=num($('#g').value);
   if(v==null||isNaN(v)||v<=0){el.textContent=''; el.className='msg'; return}
