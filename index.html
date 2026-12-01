@@ -2192,6 +2192,15 @@ details.day .rows .row .note{font-size:12.5px}
 details.day .rows .row.autorow{padding:10px 14px!important; background:color-mix(in srgb,var(--muted) 5%,var(--surface))}
 details.day .rows .row.autorow .acts .edt,details.day .rows .row.autorow .acts .del{width:32px!important; height:32px; opacity:.8}
 details.day .rows .row .acts .del[data-armed]{width:auto!important; padding:0 12px!important; font-size:12.5px; font-weight:600; color:var(--low); border-color:var(--low); background:color-mix(in srgb,var(--low) 10%,var(--surface))}
+
+/* ===== هيدر ثابت: يختفي مع النزول ويظهر مع الطلوع (الموبايل) ===== */
+@media (max-width:759px){
+  .wrap>header#top.top{position:sticky!important; top:env(safe-area-inset-top,0px); z-index:40; margin-top:-6px; padding-top:6px; padding-bottom:8px;
+    background:color-mix(in srgb,var(--bg) 90%,transparent); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2);
+    transition:transform .26s ease; will-change:transform}
+  .wrap>header#top.top.hdr-hide{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 8px))}
+  html.hs::before{content:""; position:fixed; top:0; left:0; right:0; height:env(safe-area-inset-top,0px); background:var(--bg); z-index:39; pointer-events:none}
+}
 </style>
 </head>
 <body>
@@ -3133,6 +3142,16 @@ function go(t){
     clearTimeout(window._slT); window._slT=setTimeout(function(){b.classList.remove('slN','slP','barin')},700);
   }
 }
+(function(){var h=document.getElementById('top'); if(!h)return; var last=window.scrollY, tk=false;
+  function upd(){tk=false; var y=Math.max(0,window.scrollY), d=y-last, de=document.documentElement;
+    de.classList.toggle('hs',y>8);
+    var ae=document.activeElement, typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+    if(y<40){h.classList.remove('hdr-hide')}
+    else if(d>6&&!typing){h.classList.add('hdr-hide')}
+    else if(d<-6){h.classList.remove('hdr-hide')}
+    if(Math.abs(d)>6||y<40)last=y}
+  window.addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFrame(upd)}},{passive:true});
+})();
 document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.go)})});
 /* long-press the + button: quick shortcuts to a correction or a quick reading */
 (function(){
