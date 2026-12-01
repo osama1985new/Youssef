@@ -2173,6 +2173,25 @@ svg[data-scr]{touch-action:pan-y; -webkit-user-select:none; user-select:none; -w
 .row .val{width:172px!important; min-width:172px; grid-template-columns:88px minmax(0,1fr)!important; justify-self:end}
 .row .val .gnum{justify-self:start; white-space:nowrap; display:inline-flex; align-items:baseline; gap:4px}
 .row .val .tag{justify-self:start; white-space:nowrap}
+
+/* ===== صفحة السجل: كروت منفصلة ===== */
+details.day .rows{display:flex; flex-direction:column; gap:10px; padding:10px 10px 12px}
+details.day .rows .row{grid-template-columns:minmax(0,1fr) auto!important; grid-template-areas:"when val" "da da" "meal meal" "note note"!important; gap:8px 12px!important; padding:13px 14px!important; border:1px solid color-mix(in srgb,var(--line) 60%,transparent)!important; border-inline-start:4px solid var(--rc,var(--line))!important; border-radius:14px; background:var(--surface); box-shadow:0 1px 2px rgba(25,45,55,.06)}
+details.day .rows .row + .row{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)!important}
+details.day .rows .row .val{width:auto!important; min-width:0; grid-template-columns:auto auto!important; gap:10px!important}
+details.day .rows .row .val .gnum{justify-self:start}
+details.day .rows .row .doses{grid-area:da!important; justify-self:start; align-self:center; max-width:calc(100% - 90px)}
+details.day .rows .row .acts{grid-area:da!important; align-self:center; display:flex!important; flex-direction:row!important; width:auto!important; gap:6px; justify-self:end}
+details.day .rows .row .acts .edt,details.day .rows .row .acts .del{width:36px!important; height:36px; min-height:0; padding:0!important; display:inline-flex; align-items:center; justify-content:center; border-radius:10px}
+details.day .rows .row .acts .del{color:var(--muted)}
+details.day .rows .row .acts svg{width:17px; height:17px; margin:0!important; opacity:1; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+details.day .rows .row .mealtxt{background:none!important; border:0!important; padding:0!important; font-size:13.5px; color:var(--ink); opacity:.88}
+details.day .rows .row .mealtxt .ic{color:var(--ok); opacity:1}
+details.day .rows .row .notes{gap:2px}
+details.day .rows .row .note{font-size:12.5px}
+details.day .rows .row.autorow{padding:10px 14px!important; background:color-mix(in srgb,var(--muted) 5%,var(--surface))}
+details.day .rows .row.autorow .acts .edt,details.day .rows .row.autorow .acts .del{width:32px!important; height:32px; opacity:.8}
+details.day .rows .row .acts .del[data-armed]{width:auto!important; padding:0 12px!important; font-size:12.5px; font-weight:600; color:var(--low); border-color:var(--low); background:color-mix(in srgb,var(--low) 10%,var(--surface))}
 </style>
 </head>
 <body>
@@ -3894,6 +3913,8 @@ var ICONS={
  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
  note:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/>',
  phone:'<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
+ pen:'<path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+ trash:'<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>',
  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'
 };
 var EXACTIC={'التنبيهات والقياس':'bell','الجرعات':'syr','المخزون':'box','الهاتف':'phone','الحساب':'user','حدود التنبيه':'target','جهاز قياس مستمر':'act','الكيتون':'drop','نظام الجرعات':'syr','تصحيح السكر المرتفع':'target','مخزون الأقلام':'box','شرائط قياس السكر':'drop','أسنان الأقلام':'syr','المكملات':'pill','الأمان والمتابعة':'shield','نسخة احتياطية':'down','الفترة والتقرير':'cal','زيارة الطبيب':'cal','التحاليل والقياسات':'act','تقرير متابعة السكر':'clip','التحكم والتحليل':'chart','الجرعات والحقن':'syr','الفترة والملخص':'cal','تقرير الطبيب':'down','مؤشر التحكم في السكر':'target','الرسومات والتحليل':'chart','الجرعات الثابتة':'syr','جرعة ترسيبا':'syr','أماكن الحقن':'pin','التحليل التراكمي (HbA1c)':'drop','الفحوصات الدورية':'clip','بيانات الجسم':'act'};
@@ -3928,10 +3949,10 @@ function renderLog(E){
     html+='<details class="day" data-k="'+k+'"'+((openDays[k]!==undefined?openDays[k]:di===0)?' open':'')+'><summary><div class="dsum"><h3>'+dayLong(d)+'</h3></div><span class="dcnt'+(G.length?'':' z')+'">'+G.length+'</span></summary><ul class="rows">'+(G.length?'':'<li class="row"><p class="empty">لا توجد تسجيلات في هذا اليوم</p></li>');
     G.forEach(function(e){
       var st=e.glucose!=null?status(e.glucose):null, mt=mealText(e);
-      html+='<li class="row g-'+rowGroup(e.slot)+(ketOnly(e)?' ketrow':(e.corr&&e.apidra>0)?' corrrow':'')+(window._freshId&&e.id===window._freshId?' fresh':'')+'"><div class="when"><b'+(ketOnly(e)?' class="ketb"':(e.corr&&e.apidra>0)?' class="corrb"':'')+'>'+esc((e.corr&&e.apidra>0&&!ketOnly(e))?'جرعة تصحيحية':slotLbl(e))+'</b><span>'+timeStr(e.d)+'</span></div>'+
+      html+='<li class="row g-'+rowGroup(e.slot)+(ketOnly(e)?' ketrow':(e.corr&&e.apidra>0)?' corrrow':'')+((e.sn||e.note==='تسجيل تلقائي من الحساس')?' autorow':'')+(window._freshId&&e.id===window._freshId?' fresh':'')+'"><div class="when"><b'+(ketOnly(e)?' class="ketb"':(e.corr&&e.apidra>0)?' class="corrb"':'')+'>'+esc((e.corr&&e.apidra>0&&!ketOnly(e))?'جرعة تصحيحية':slotLbl(e))+'</b><span>'+timeStr(e.d)+'</span></div>'+
         (st&&!(e.corr&&e.apidra>0&&!ketOnly(e))?'<div class="val"><span class="gnum"><b>'+fmt(e.glucose)+'</b><small>mg/dL</small></span><span class="tag '+st[0]+'">'+st[1]+'</span></div>':'')+
         '<div class="doses">'+(e.apidra>0?'<span class="dose a">'+ico('syr')+'أبيدرا '+fmt(e.apidra)+' وحدة</span>':'')+(e.corr&&e.apidra>0?'<span class="dose c">جرعة تصحيح (دون طعام)</span>':'')+(e.tresiba>0?'<span class="dose t">'+ico((e.d.getHours()>=4&&e.d.getHours()<15)?'syr':'moon')+'ترسيبا '+fmt(e.tresiba)+' وحدة</span>':'')+'</div>'+
-        '<div class="acts"><button type="button" class="edt" data-id="'+esc(e.id)+'">تعديل</button><button type="button" class="del" data-id="'+esc(e.id)+'">حذف</button></div>'+
+        '<div class="acts"><button type="button" class="edt" aria-label="تعديل" title="تعديل" data-id="'+esc(e.id)+'">'+ico('pen')+'</button><button type="button" class="del" aria-label="حذف" title="حذف" data-id="'+esc(e.id)+'">'+ico('trash')+'</button></div>'+
         (mt?'<p class="mealtxt">'+ico('ut')+'الأكل: '+mt+'</p>':'')+
         ((extraText(e)||e.ketT||e.note)?'<div class="notes">'+(extraText(e)?'<p class="note">'+(e.site?ico('pin'):'')+extraText(e)+'</p>':'')+(e.ketT?'<p class="note ket-'+ketLevel(e.ketT,e.ketV)[0]+'">'+esc(ketText(e))+'</p>':'')+(e.note?'<p class="note">'+esc(e.note)+'</p>':'')+'</div>':'')+'</li>';
     });
@@ -5339,8 +5360,8 @@ document.addEventListener('click',function(ev){
       var id=t.dataset.id; t.disabled=true;
       removeEntry(id).then(function(){toast('تم الحذف'); render()}).catch(function(){toast('تعذّر الحذف'); t.disabled=false});
     }else{
-      t.dataset.armed='1'; t.textContent='اضغط مرة أخرى للتأكيد';
-      setTimeout(function(){if(t.isConnected){delete t.dataset.armed; t.textContent='حذف'}},3000);
+      var _old=t.innerHTML, _inLog=!!t.closest('details.day'); t.dataset.armed='1'; t.textContent=_inLog?'تأكيد الحذف':'اضغط مرة أخرى للتأكيد';
+      setTimeout(function(){if(t.isConnected){delete t.dataset.armed; if(_inLog)t.innerHTML=_old; else t.textContent='حذف'}},3000);
     }
     return;
   }
