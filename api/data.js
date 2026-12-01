@@ -359,10 +359,9 @@ async function entryAlerts(e, existed, srcEp, host) {
   const SLN = { fast: 'صائم', bf_before: 'قبل الفطار', bf_after: 'بعد الفطار', ln_before: 'قبل الغداء', ln_after: 'بعد الغداء', dn_before: 'قبل العشاء', dn_after: 'بعد العشاء', bed: 'قبل النوم', other: 'عشوائي' };
   const slotTxt = SLN[e.slot] ? ' · ' + SLN[e.slot] : '';
   const doseTxt = e.apidra > 0 ? ' · ' + (e.corr ? 'جرعة تصحيحية' : 'أبيدرا') + ' ' + fm(e.apidra) + ' وحدة' : '';
-  if (e.glucose != null && e.glucose < (st.low || 90)) msgs.push({ t: (e.glucose < 70 ? 'عاجل: ' : '') + 'سكر منخفض' + slotTxt + doseTxt, b: e.glucose + ' سُجِّل الساعة ' + tm + '. اتبع خطة الطبيب للهبوط وأعد القياس بعد 15 دقيقة', tag: 'g-low' });
+  if (e.glucose != null && e.glucose < (st.low || 90)) msgs.push({ t: (e.glucose < 70 ? 'عاجل · ' : '') + 'سكر منخفض ' + e.glucose, b: [SLN[e.slot], tm].filter(Boolean).join(' · ') + doseTxt + '\nاتبع خطة الطبيب وأعد القياس بعد 15 دقيقة', tag: 'g-low' });
   if (e.glucose != null && e.glucose > Math.min(st.high || 200, 200)) {
-    const dose = 'قد يلزم جرعة تصحيح بعد الرجوع لخطة الطبيب';
-    msgs.push({ t: 'سكر مرتفع' + slotTxt + doseTxt, b: e.glucose + ' سُجِّل الساعة ' + tm + '. ' + dose + (e.glucose > 300 ? '، وقِس الكيتونات حسب الخطة' : ''), tag: 'g-high' });
+    msgs.push({ t: 'سكر مرتفع ' + e.glucose, b: [SLN[e.slot], tm].filter(Boolean).join(' · ') + doseTxt + '\n' + (e.glucose > 300 ? 'راجع خطة الطبيب وافحص الكيتون' : 'راجع خطة الطبيب'), tag: 'g-high' });
   }
   if (msgs.length) await notifyOthers(msgs, null, host);
 }
@@ -459,23 +458,23 @@ async function runCron(host, force) {
     const mins = c.h * 60 + c.m, hsh = x => { let h = 0; for (const ch of x) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
     const lastG = E.filter(e => e.glucose != null).map(e => Date.parse(e.ts)).sort((x, y) => y - x)[0] || 0;
     if (fastOn && now >= fastD.at + 30 * 60e3 && !hasRead('fast') && !anyIn(4, 11)) due.push(['cgmfast', 'قراءة الصيام', 'اضغط لتسجيلها من الحساس']);
-    if (c.h < 1 && !hasRead('bed') && !anyIn(21, 28)) due.push(['cgmbed', 'قبل النوم', 'اضغط لتسجيل قراءة قبل النوم من الحساس']);
+    if (c.h < 1 && !hasRead('bed') && !anyIn(21, 28)) due.push(['cgmbed', 'قبل النوم', 'اضغط للتسجيل من الحساس']);
     [['cgmr1', 10 * 60 + hsh(c.key + 'a') % 240], ['cgmr2', 15 * 60 + hsh(c.key + 'b') % 360]].forEach(([k, t]) => {
       if (mins >= t && mins < t + 60 && now - lastG > 60 * 60e3) due.push([k, 'قراءة من الحساس', 'اضغط لتسجيل القراءة الآن']);
     });
   } else if (!settings.cgm) {
-    if (fastOn && now >= fastD.at && !hasRead('fast') && !anyIn(4, 11)) due.push(['fast', 'قراءة الصيام الآن', fastD.dinner ? 'مرّت 8 ساعات على العشاء. سجّلها الآن' : 'لم تُسجَّل اليوم بعد']);
-    if (night && !hasRead('bed') && !anyIn(21, 28)) due.push(['bed', 'قبل النوم', 'سجّل قراءة قبل النوم']);
+    if (fastOn && now >= fastD.at && !hasRead('fast') && !anyIn(4, 11)) due.push(['fast', 'قراءة الصيام', fastD.dinner ? 'مرّت 8 ساعات على العشاء' : 'لم تُسجَّل اليوم بعد']);
+    if (night && !hasRead('bed') && !anyIn(21, 28)) due.push(['bed', 'قبل النوم', 'سجّل قراءتك قبل النوم']);
   }
-  if ((settings.tresAm ? (c.h >= 6 && c.h < 22 && !recentAll.some(e => e.tresiba > 0 && now - Date.parse(e.ts) < 18 * 3600e3)) : (night && !E.some(e => e.tresiba > 0)))) due.push(['tres', 'ترسيبا', 'جرعة ترسيبا لم تُسجَّل اليوم بعد']);
+  if ((settings.tresAm ? (c.h >= 6 && c.h < 22 && !recentAll.some(e => e.tresiba > 0 && now - Date.parse(e.ts) < 18 * 3600e3)) : (night && !E.some(e => e.tresiba > 0)))) due.push(['tres', 'ترسيبا', 'لم تُسجَّل جرعة اليوم']);
   if (vn && vn > c.stamp) {
     const vd = vn.slice(0, 10), vt = t12(vn.slice(11, 16));
-    if (vd === c.key && c.h >= 8 && c.h < 11) due.push(['visit:' + vd, 'زيارة الطبيب', 'اليوم الساعة ' + vt]);
-    else if (vd === cairo(now + 24 * 3600e3).key && c.h >= 20 && c.h < 22) due.push(['visitp:' + vd, 'زيارة الطبيب', 'غدًا الساعة ' + vt]);
+    if (vd === c.key && c.h >= 8 && c.h < 11) due.push(['visit:' + vd, 'زيارة الطبيب', 'اليوم ' + vt]);
+    else if (vd === cairo(now + 24 * 3600e3).key && c.h >= 20 && c.h < 22) due.push(['visitp:' + vd, 'زيارة الطبيب', 'غدًا ' + vt]);
   }
   if (vn && vn <= c.stamp && vn.slice(0, 10) === c.key) {
     const mins = (Date.parse(c.stamp + ':00Z') - Date.parse(vn + ':00Z')) / 60000;
-    if (mins >= 30 && mins <= 360) due.push(['visitdone:' + vn.slice(0, 10), 'زيارة الطبيب', 'فات الموعد. سجّل الزيارة واكتب الموعد القادم']);
+    if (mins >= 30 && mins <= 360) due.push(['visitdone:' + vn.slice(0, 10), 'زيارة الطبيب', 'سجّل الزيارة وموعد القادمة']);
   }
   /* settings alerts: ketone after high sugar (realtime) */
   const RR = recentAll.filter(e => e.glucose != null).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
@@ -484,19 +483,19 @@ async function runCron(host, force) {
     let t0 = Date.parse(lastR.ts);
     for (let i = RR.length - 2; i >= 0 && RR[i].glucose > kHi; i--) t0 = Date.parse(RR[i].ts);
     if (Date.parse(lastR.ts) - t0 >= (kHr - 0.25) * 3600e3 && !recentAll.some(e => e.ketT && Date.parse(e.ts) >= t0))
-      due.push(['ket:' + t0, 'كيتون', 'السكر فوق ' + kHi + ' منذ فترة. أجرِ تحليل الكيتون']);
+      due.push(['ket:' + t0, 'تحليل الكيتون', 'السكر فوق ' + kHi + ' منذ فترة']);
   }
   /* before-meal reading logged but no Apidra dose logged afterwards */
   RR.filter(e => ['bf_before', 'ln_before', 'dn_before'].includes(e.slot) && !(e.apidra > 0)).forEach(e => {
     const t = Date.parse(e.ts), dt = now - t;
     if (dt >= 20 * 60e3 && dt < 90 * 60e3 && !recentAll.some(x => x.apidra > 0 && Date.parse(x.ts) >= t - 5 * 60e3 && Date.parse(x.ts) <= t + dt))
-      due.push(['nodose:' + t, 'جرعة أبيدرا', 'سجّلت قراءة ' + ({ bf_before: 'قبل الفطار', ln_before: 'قبل الغداء', dn_before: 'قبل العشاء' })[e.slot] + ' ولم تُسجّل الجرعة']);
+      due.push(['nodose:' + t, 'جرعة أبيدرا', 'قراءة ' + ({ bf_before: 'قبل الفطار', ln_before: 'قبل الغداء', dn_before: 'قبل العشاء' })[e.slot] + ' بدون جرعة مسجّلة']);
   });
   /* 2 hours after an Apidra dose: remind to check sugar (unless a reading was logged after the dose) */
   if (!settings.cgm) recentAll.filter(e => e.apidra > 0).forEach(e => {
     const t = Date.parse(e.ts), dt = now - t;
     if (dt >= 2 * 3600e3 && dt < 4 * 3600e3 && !RR.some(r => Date.parse(r.ts) >= t + 30 * 60e3))
-      due.push(['apd:' + t, 'قراءة بعد الأكل', 'مضت ساعتان على جرعة أبيدرا (' + (Number.isInteger(e.apidra) ? e.apidra : String(e.apidra)) + ' وحدة). قِس السكر']);
+      due.push(['apd:' + t, 'قراءة بعد الأكل', 'مرّت ساعتان على أبيدرا ' + (Number.isInteger(e.apidra) ? e.apidra : String(e.apidra))]);
   });
   const SP = (Array.isArray(settings.supps) && settings.supps.length) ? settings.supps : [{ k: 'omega', n: 'الأوميجا', g: 'bf' }, { k: 'milga', n: 'ميلجا أدفانس', g: 'bf' }, { k: 'calmag', n: 'الكال ماج', g: 'ln' }, { k: 'd3', n: 'فيتامين D3', g: 'ln' }];
   /* omega after breakfast / vitamins after lunch: 1h after the meal's Apidra dose, or a fixed time when no dose was logged; once a day, only if not logged yet */
@@ -508,25 +507,25 @@ async function runCron(host, force) {
     let ok;
     if (meal) ok = now - meal >= 3600e3 && now - meal < 5 * 3600e3;
     else { const [hh, mm] = at.split(':').map(Number), mins = c.h * 60 + c.m, tgt = hh * 60 + mm; ok = mins >= tgt && mins < tgt + 180; }
-    if (ok) due.push(['sp_' + k, 'المكملات', 'حان وقت ' + miss.join(' و') + ' ' + when + '. لم يُسجَّل بعد']);
+    if (ok) due.push(['sp_' + k, 'المكملات', 'حان وقت ' + miss.join(' و') + ' ' + when]);
   });
   /* yesterday's Tresiba missing */
   if (!settings.tresAm && c.h >= 8 && c.h < 11) {
     const yk = sday(now - 24 * 3600e3), Y = recentAll.filter(e => sday(Date.parse(e.ts)) === yk);
-    if (Y.length && !Y.some(e => e.tresiba > 0)) due.push(['trY', 'ترسيبا', 'جرعة ترسيبا أمس لم تُسجَّل']);
+    if (Y.length && !Y.some(e => e.tresiba > 0)) due.push(['trY', 'ترسيبا', 'لم تُسجَّل جرعة أمس']);
   }
   /* monthly medication: every day from the 1st until confirmed */
-  if (c.h === 10 && settings.medGot !== c.key.slice(0, 7)) due.push(['med', 'العلاج الشهري', 'لم تحصل عليه بعد. سجّل الاستلام في التطبيق']);
+  if (c.h === 10 && settings.medGot !== c.key.slice(0, 7)) due.push(['med', 'العلاج الشهري', 'لم يُسجَّل استلامه بعد']);
   /* low reading: remind to re-check 2 hours later if nothing newer was logged */
   if (lastR && !settings.cgm) {
     const dt = now - Date.parse(lastR.ts);
     if (lastR.glucose < (settings.low || 90)) {
       const t = Date.parse(lastR.ts);
-      if (dt >= 15 * 60e3 && dt < 30 * 60e3) due.push(['hypo15:' + t, 'أعد قياس السكر', 'مضت 15 دقيقة على ' + lastR.glucose + '. أعد القياس حسب خطة الطبيب']);
-      else if (dt >= 30 * 60e3 && dt < 60 * 60e3) due.push(['hypo30:' + t, 'أعد قياس السكر', 'لا قراءة جديدة بعد ' + lastR.glucose + '. أعد القياس حسب خطة الطبيب']);
+      if (dt >= 15 * 60e3 && dt < 30 * 60e3) due.push(['hypo15:' + t, 'أعد القياس', 'مرّت 15 دقيقة على ' + lastR.glucose]);
+      else if (dt >= 30 * 60e3 && dt < 60 * 60e3) due.push(['hypo30:' + t, 'أعد القياس', 'لا قراءة بعد ' + lastR.glucose + ' منذ 30 دقيقة']);
     }
     if (lastR.glucose < (settings.low || 90) && dt >= 2 * 3600e3 && dt < 6 * 3600e3)
-      due.push(['low2h:' + Date.parse(lastR.ts), 'قراءة أخرى', 'آخر قراءة كانت ' + lastR.glucose + ' قبل ساعتين. قِس السكر مرة أخرى']);
+      due.push(['low2h:' + Date.parse(lastR.ts), 'قراءة جديدة', 'آخر قراءة ' + lastR.glucose + ' قبل ساعتين']);
   }
   /* settings alerts: once a day around 9am (strips, needles, ketone strips, lab checks) */
   if (c.h === 9) {
@@ -540,13 +539,13 @@ async function runCron(host, force) {
       const stamp = e => cairo(Date.parse(e.ts)).stamp;
       if (settings.stripStart) {
         const total = settings.stripN || 50, used = all.filter(e => e.glucose != null && stamp(e) >= settings.stripStart).length, left = total - used;
-        if (left <= 2) due.push(['strips', 'شرائط السكر', left <= 0 ? 'انتهت الشرائط.' : 'باقي ' + left + (left === 1 ? ' شريط' : ' شرائط')]);
+        if (left <= 2) due.push(['strips', 'شرائط السكر', left <= 0 ? 'انتهت' : 'باقي ' + left + (left === 1 ? ' شريط' : ' شرائط')]);
       }
       if (settings.needleStart) {
         const total = settings.needleN || 100; let used = settings.needleUsed || 0;
         all.forEach(e => { if (stamp(e) < settings.needleStart) return; if (e.apidra > 0 && e.needle === 'new') used++; if (e.tresiba > 0 && (e.needleT || (e.apidra > 0 ? null : e.needle)) === 'new') used++; });
         const left = total - used;
-        if (left <= 3) due.push(['needles', 'أسنان الأقلام', left <= 0 ? 'انتهت الأسنان.' : 'باقي ' + left + (left > 2 ? ' أسنان' : ' سن')]);
+        if (left <= 3) due.push(['needles', 'أسنان الأقلام', left <= 0 ? 'انتهت' : 'باقي ' + left + (left > 2 ? ' أسنان' : ' سن')]);
       }
       [['A', 'apidra', 'أبيدرا'], ['T', 'tresiba', 'ترسيبا']].forEach(([k, f, nm]) => {
         const cnt = settings['stock' + k], at = settings['stockAt' + k];
@@ -559,7 +558,7 @@ async function runCron(host, force) {
         const left = Math.max(0, cnt * 300 - used), days = Math.floor(left / daily), thr = settings.stockDays || 14;
         const lvl = [7, 3, 1, 0].find(x => days <= x);
         if (lvl === undefined) return;
-        due.push(['stock' + k + lvl, 'مخزون ' + nm, days <= 0 ? 'المخزون شبه منتهٍ.' : 'يكفي ' + days + ' يومًا (' + Math.round(left) + ' وحدة)']);
+        due.push(['stock' + k + lvl, 'مخزون ' + nm, days <= 0 ? 'شبه منتهٍ' : 'يكفي ' + days + ' يومًا (' + Math.round(left) + ' وحدة)']);
       });
       (settings.supps || []).forEach(x => {
         if (!(x.pc > 0) || x.base == null || !x.at) return;
@@ -578,7 +577,7 @@ async function runCron(host, force) {
   const lastK = recentAll.filter(e => e.ketT).sort((x, y) => Date.parse(x.ts) - Date.parse(y.ts)).pop();
   if (lastK && now - Date.parse(lastK.ts) < 12 * 3600e3) {
     const kd = lastK.ketT === 'b' ? Number(lastK.ketV) >= 1.5 : !['neg', 'small'].includes(lastK.ketV);
-    if (kd) due.push(['ketd:' + lastK.ts, 'كيتون', 'آخر نتيجة كيتون خطرة. كلّم الطبيب فورًا واتبع خطته']);
+    if (kd) due.push(['ketd:' + lastK.ts, 'كيتون مرتفع', 'كلّم الطبيب الآن واتبع خطته']);
   }
   const sent = [];
   if (!due.length) return { sent };
