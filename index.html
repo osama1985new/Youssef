@@ -2178,7 +2178,7 @@ svg[data-scr]{touch-action:pan-y; -webkit-user-select:none; user-select:none; -w
 details.day .rows{display:flex; flex-direction:column; gap:10px; padding:10px 10px 12px}
 details.day .rows .row{grid-template-columns:minmax(0,1fr) auto!important; grid-template-areas:"when val" "da da" "meal meal" "note note"!important; gap:8px 12px!important; padding:13px 14px!important; border:1px solid color-mix(in srgb,var(--line) 60%,transparent)!important; border-inline-start:4px solid var(--rc,var(--line))!important; border-radius:14px; background:var(--surface); box-shadow:0 1px 2px rgba(25,45,55,.06)}
 details.day .rows .row + .row{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)!important}
-details.day .rows .row .val{width:auto!important; min-width:0; grid-template-columns:auto auto!important; gap:10px!important}
+details.day .rows .row .val{width:190px!important; min-width:190px!important; max-width:190px; grid-template-columns:112px minmax(0,1fr)!important; gap:8px!important; justify-self:end}
 details.day .rows .row .val .gnum{justify-self:start}
 details.day .rows .row .doses{grid-area:da!important; justify-self:start; align-self:center; max-width:calc(100% - 90px)}
 details.day .rows .row .acts{grid-area:da!important; align-self:center; display:flex!important; flex-direction:row!important; width:auto!important; gap:6px; justify-self:end}
