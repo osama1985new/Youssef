@@ -2213,6 +2213,9 @@ details.day .rows .row .acts .del[data-armed]{width:auto!important; padding:0 12
 
 /* خلفية كارت آخر قراءة بلون الحالة (خفيفة) */
 .hero[data-s="ok"],.hero[data-s="high"],.hero[data-s="low"]{background:linear-gradient(160deg,color-mix(in srgb,var(--st) 13%,var(--surface)),color-mix(in srgb,var(--st) 4%,var(--surface)))!important; border-color:color-mix(in srgb,var(--st) 26%,var(--line))!important}
+
+/* منع تحديد النص وقائمة النسخ عند الضغط المطوّل على أزرار الشريط */
+#tabs,#tabs button,#tabs button *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -3203,8 +3206,14 @@ document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener
     function cancel(){clearTimeout(timer); timer=null; b.classList.remove('hold')}
     b.addEventListener('pointerdown',function(e){b.classList.add('hold'); fired=false; sx=e.clientX; sy=e.clientY; cancel(); b.classList.add('hold');
       timer=setTimeout(function(){timer=null; fired=true; if(window.hap)window.hap(); if(onFire)onFire()},450)});
-    b.addEventListener('pointerup',function(){var f=fired; cancel(); if(f&&onRelease)onRelease()});
-    ['pointercancel','pointerleave'].forEach(function(n){b.addEventListener(n,function(){cancel(); if(n==='pointercancel')fired=false})});
+    var ran=false;
+    function rel(){ if(fired&&!ran){ran=true; setTimeout(function(){ran=false},700); if(onRelease)onRelease()} }
+    b.addEventListener('pointerdown',function(){ran=false},true);
+    b.addEventListener('pointerup',function(){var f=fired; cancel(); if(f)rel()});
+    /* على الآيفون والأندرويد المتصفح ممكن يلغي اللمسة (pointercancel) بعد الضغط المطوّل: نكمّل التنفيذ برضه */
+    b.addEventListener('pointercancel',function(){var f=fired; cancel(); if(f)rel()});
+    b.addEventListener('pointerleave',function(){cancel()});
+    ['selectstart','dragstart'].forEach(function(n){b.addEventListener(n,function(e){e.preventDefault()})});
     b.addEventListener('pointermove',function(e){if(timer&&(Math.abs(e.clientX-sx)>12||Math.abs(e.clientY-sy)>12))cancel()});
     b.addEventListener('contextmenu',function(e){e.preventDefault()});
     document.addEventListener('click',function(e){if(fired&&e.target.closest&&e.target.closest('#tabs [data-go='+sel+']')){e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); fired=false}},true);
