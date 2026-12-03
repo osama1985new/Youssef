@@ -2275,7 +2275,6 @@ details.day .rows .row .acts .del[data-armed]{width:auto!important; padding:0 12
       <div class="fsug" id="fsug" hidden style="display:none!important"></div>
       <div class="fgrp">
       <div class="field"><label for="presetpick"><b>وجبة جاهزة</b><small>اختيار من الوجبات المحفوظة</small></label><select id="presetpick"></select></div>
-      <div class="field"><label for="foodpick"><b>صنف آخر</b><small>البحث في قاعدة الأصناف</small></label><select id="foodpick"></select></div>
       <details class="more" id="newbox">
         <summary><b>إضافة صنف جديد</b><small>إضافة بيانات صنف غير موجود</small></summary>
         <div class="nw">
@@ -3504,7 +3503,7 @@ function foodLabel(f){
     if(f.g!==cur){if(open)h+='</optgroup>'; h+='<optgroup label="'+esc(f.g)+'">'; cur=f.g; open=true}
     h+='<option value="'+f.i+'">'+esc(foodLabel(f))+'</option>';
   });
-  $('#foodpick').innerHTML=h+'</optgroup>';
+  if($('#foodpick'))$('#foodpick').innerHTML=h+'</optgroup>';
 })();
 (function(){var h='';for(var i=0;i<5;i++)h+='<div class="scalerow"><input type="text" inputmode="numeric" data-sc="'+i+'a" placeholder="من"><input type="text" inputmode="numeric" data-sc="'+i+'b" placeholder="إلى"><input type="text" inputmode="decimal" data-sc="'+i+'u" placeholder="وحدات"></div>';$('#sscale').innerHTML=h})();
 function setNow(){$("#dt").value=toLocalInput(new Date()); try{$("#tdt").value=toLocalInput(new Date())}catch(_){} lastLinkSlot=null; autoA=null; autoSup=[]}
@@ -4400,7 +4399,7 @@ function rebuildFoodPick(){
       h+='<optgroup label="'+esc(f.g==='أصنافي'?'أضفتَها أنت':f.g)+'">'; cur=f.g; open=true}
     h+='<option value="'+i+'">'+esc(foodLabel(f))+'</option>';
   });
-  $('#foodpick').innerHTML=h+'</optgroup>';
+  if($('#foodpick'))$('#foodpick').innerHTML=h+'</optgroup>';
   try{renderPresets()}catch(_){}
 }
 function pkPreview(){var c=num($('#pkc').value), g=num($('#pkg').value), el=$('#pkr'); el.textContent=(c>=0&&g>0&&c!=null)?('الكارب = '+fmt(r1(c*g/100))+' جم'):''}
@@ -4562,7 +4561,7 @@ $('#fsug').addEventListener('click',function(e){
   inp.addEventListener('input',paint);
   box.addEventListener('click',function(e){var b=e.target.closest('[data-sg]'); if(!b)return; var f=DB[Number(b.dataset.sg)]; if(!f)return; addFood(f); inp.value=''; box.hidden=true; box.innerHTML=''; toast('أُضيف للوجبة. عدّل الكمية من الأعلى')});
 })();
-$('#foodpick').addEventListener('change',function(){var v=this.value; this.value=''; if(v!=='')addFood(DB[Number(v)])});
+if($('#foodpick'))$('#foodpick').addEventListener('change',function(){var v=this.value; this.value=''; if(v!=='')addFood(DB[Number(v)])});
 $('#presetpick').addEventListener('change',function(){
   var v=this.value; this.value=''; if(v==='')return;
   if(v.charAt(0)==='m'){var sv=(settings.meals||[])[Number(v.slice(1))]; if(!sv)return; mealItems=sv.items.map(savedItem); renderMeal(); updateCalc(); toast('تم تحميل: '+sv.n+'. عدّل الكميات لو اختلفت'); return}
