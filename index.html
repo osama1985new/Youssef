@@ -3195,6 +3195,33 @@ document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener
   ab.addEventListener('contextmenu',function(e){e.preventDefault()});
   document.addEventListener('click',function(e){ if(fired&&e.target.closest&&e.target.closest('#tabs [data-go=add]')){e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); fired=false} },true);
 })();
+/* ضغطة مطوّلة على «التقرير»: PDF آخر 7 أيام للطبيب · على «السجل»: يوم النهاردة مفتوح وباقي الأيام مقفولة */
+(function(){
+  function lp(sel,onFire,onRelease){
+    var b=document.querySelector('#tabs [data-go='+sel+']'); if(!b)return;
+    var timer=null, fired=false, sx=0, sy=0;
+    function cancel(){clearTimeout(timer); timer=null; b.classList.remove('hold')}
+    b.addEventListener('pointerdown',function(e){b.classList.add('hold'); fired=false; sx=e.clientX; sy=e.clientY; cancel(); b.classList.add('hold');
+      timer=setTimeout(function(){timer=null; fired=true; if(window.hap)window.hap(); if(onFire)onFire()},450)});
+    b.addEventListener('pointerup',function(){var f=fired; cancel(); if(f&&onRelease)onRelease()});
+    ['pointercancel','pointerleave'].forEach(function(n){b.addEventListener(n,function(){cancel(); if(n==='pointercancel')fired=false})});
+    b.addEventListener('pointermove',function(e){if(timer&&(Math.abs(e.clientX-sx)>12||Math.abs(e.clientY-sy)>12))cancel()});
+    b.addEventListener('contextmenu',function(e){e.preventDefault()});
+    document.addEventListener('click',function(e){if(fired&&e.target.closest&&e.target.closest('#tabs [data-go='+sel+']')){e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); fired=false}},true);
+  }
+  lp('report',null,function(){
+    try{setPreset(7)}catch(_){}
+    var v=document.getElementById('pdfview'); if(v)v.click();
+  });
+  lp('log',null,function(){
+    go('log');
+    var tk=dayKey(new Date(midnight(new Date(Date.now()-SHIFT))));
+    var ds=[].slice.call(document.querySelectorAll('details.day')); if(!ds.length)return;
+    var hit=ds.filter(function(d){return d.dataset.k===tk})[0]||ds[0];
+    ds.forEach(function(d){d.open=(d===hit); try{openDays[d.dataset.k]=d.open}catch(_){}});
+    window.scrollTo({top:0});
+  });
+})();
 (function(){var g=$('#gearbtn'),prev='add'; if(g)g.addEventListener('click',function(){ if(tab==='set'){go(prev&&prev!=='set'?(role==='view'&&prev==='add'?'log':prev):(role==='view'?'log':'add'))} else {prev=tab; go('set')} })})();
 
 /* ---------- static UI ---------- */
