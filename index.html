@@ -2216,6 +2216,16 @@ details.day .rows .row .acts .del[data-armed]{width:auto!important; padding:0 12
 
 /* منع تحديد النص وقائمة النسخ عند الضغط المطوّل على أزرار الشريط */
 #tabs,#tabs button,#tabs button *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* مربع الأكل: الأكثر استخدامًا وتصنيفات */
+.fres.fhome{max-height:min(60vh,420px); overflow:auto; -webkit-overflow-scrolling:touch}
+.fres .fhd{display:flex; align-items:center; gap:10px; padding:10px 12px 6px; background:color-mix(in srgb,var(--fc,var(--accent)) 7%,var(--surface)); border-top:0!important}
+.fres .fhd b{font-size:13px; color:var(--muted); font-weight:700}
+.fres .fhd small{margin-inline-start:auto; color:var(--muted); font-size:12px}
+.fres .fhd .fback{width:auto; flex-direction:row; padding:4px 10px; border:1px solid var(--line); border-radius:999px; font-size:13px; font-weight:600}
+.fres .fchips{display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px 14px}
+.fres .fchips button{width:auto; flex-direction:row; padding:9px 14px; border:1px solid var(--line); border-radius:999px; font-size:14px; font-weight:600; background:var(--surface)}
+.fres .fchips button:active{background:color-mix(in srgb,var(--fc,var(--accent)) 12%,var(--surface))}
 </style>
 </head>
 <body>
@@ -2701,9 +2711,9 @@ pts('أرز ومكرونة ونشويات',
 crb('أرز ومكرونة ونشويات',
 'شوفان مطبوخ|نص كوب|15\nكورن فليكس (حبوب جاهزة)|ثلاثة أرباع كوب|15\nبليلة|3 ملاعق كبيرة|15\nذرة مطبوخة (حبوب)|ثلث كوب|15');
 pts('بقوليات',
-'بسلة مسلوقة|4 ملاعق مليانة|75\nحمص|3 ملاعق|56\nعدس أسمر (بجبة)|4 ملاعق مليانة|75\nعدس أصفر|4 ملاعق مليانة|75\nفاصوليا بيضاء|3 ملاعق|60\nفاصوليا حمراء|3 ملاعق|65\nلوبيا|4 ملاعق مليانة|72\nطعمية|3 صغيرة أو 2 وسط أو 1 كبيرة|50\nشوربة عدس|ثلث كوب (136 مل)|136');
+'بسلة مسلوقة|4 ملاعق مليانة|94\nحمص|3 ملاعق|56\nعدس أسمر (بجبة)|4 ملاعق مليانة|75\nعدس أصفر|4 ملاعق مليانة|75\nفاصوليا بيضاء|3 ملاعق|60\nفاصوليا حمراء|3 ملاعق|65\nفاصوليا سوداء||62\nلوبيا|4 ملاعق مليانة|72\nطعمية|3 صغيرة أو 2 وسط أو 1 كبيرة|50\nشوربة عدس|ثلث كوب (136 مل)|136');
 pts('خضار ونشويات الخضار',
-'بطاطس مسلوقة||75\nبطاطس بوريه (باللبن والزبدة)||88\nبطاطس مقلية أو محمرة|حوالي 15 صباع رفيع|47\nبطاطس نص مقلية (معبأة)|حوالي 15 صباع|47\nبطاطا مشوية بقشرها||68\nبطاطا مسلوقة بقشرها||100\nبنجر مسلوق||150\nجزر مسلوق|4 متوسط|200\nجزر نيء|3 متوسط|150\nبسلة بالجزر مطبوخة||116\nبصل مقشر أو أخضر||167\nباذنجان مشوي أو مقلي||250\nباذنجان مقلي بخلطة النيئة (دقيق ولبن وبيض)||137\nقرنبيط مقلي بخلطة النيئة||168\nمحشي فلفل رومي|فلفلاية وسط|115\nمحشي كوسة أو باذنجان|صباع متوسط أو 2 صغيرين|105\nمحشي ورق عنب أو كرنب|3 أصابع متوسطة أو 6 صغيرة|80\nقرع عسلي مسلوق (يقطين)||300\nذرة محمصة|ثلث كوب|21');
+'بطاطس مسلوقة||75\nبطاطس بوريه (باللبن والزبدة)||88\nبطاطس مقلية أو محمرة|حوالي 15 صباع رفيع|47\nبطاطس نص مقلية (معبأة)|حوالي 15 صباع|47\nبطاطا مشوية بقشرها||68\nبطاطا مسلوقة بقشرها||100\nبنجر مسلوق||150\nجزر مسلوق|4 متوسط|200\nجزر نيء|3 متوسط|150\nبسلة بالجزر مطبوخة||116\nبصل مقشر أو أخضر||167\nباذنجان مشوي أو مقلي||250\nباذنجان مقلي بخلطة النيئة (دقيق ولبن وبيض)||137\nقرنبيط مقلي بخلطة النيئة||168\nمحشي فلفل رومي|فلفلاية وسط|115\nمحشي كوسة أو باذنجان|صباع متوسط أو 2 صغيرين|105\nمحشي ورق عنب أو كرنب|3 أصابع متوسطة أو 6 صغيرة|80\nقرع عسلي مسلوق (يقطين)||300\nذرة محمصة||71');
 pts('خضار (كارب قليل)',
 'بامية مطبوخة (من غير الصوص)||300\nبروكلي على البخار||376\nبروكلي مسلوق أو نيء||300\nجرجير||300\nخرشوف مسلوق||250\nخس||752\nخيار||600\nسبانخ مطبوخة||376\nطماطم||555\nطماطم مجففة||27\nفاصوليا خضراء على البخار||300\nفاصوليا خضراء مطبوخة||335\nفلفل رومي||376\nقرنبيط مسلوق||376\nكرنب مسلوق||300\nكوسة مطبوخة||600\nمشروم||752\nملوخية مطبوخة|كوب (187 مل)|187');
 pts('فاكهة',
@@ -2713,7 +2723,7 @@ crb('فاكهة',
 crb('عصائر ومشروبات',
 'عصير تفاح|نص كوب|15\nعصير فاكهة مشكل 100%|ثلث كوب|15\nعصير عنب|ثلث كوب|15\nعصير جريب فروت|نص كوب|15\nعصير برتقال|نص كوب|15\nعصير أناناس|نص كوب|15\nعصير فاكهة أو ليموناضة|كوب (250 جم)|30\nمشروب طاقة|علبة (250 جم)|30\nصودا عادية|علبة|38\nمشروبات رياضة|كوب|15\nشيكولاتة ساخنة عادية|كيس|22\nشيكولاتة ساخنة بدون سكر|كيس|15');
 pts('مكسرات وتسالي',
-'صنوبر|ملء قبضتين|115\nلوز مقشر||75\nعين جمل مقشر||100\nفستق مقشر||56\nفول سوداني مقشر|ملء قبضة|100\nلب أسمر|ملء قبضتين|83\nلب سوري||83\nلب أبيض||137\nبندق||88\nكاجو||50\nفشار بدون زيت||32\nفشار بالزيت||24\nفشار المايكروويف||41\nجوز هند مبشور|3 ملاعق مليانة|65\nسمسم محمص|3 ملاعق مليانة|58\nترمس|كوب|215\nتمر (بدون نوى)|3 تمرات|20\nقراسيا (برقوق مجفف)|3 حبات|24\nقمر الدين||17\nمشمشية (مشمش مجفف)|4 حبات|25\nتينية (تين مجفف)|2 حبة|24\nزبيب (عنب مجفف)|ملعقة طعام|20\nمكسرات مشكلة|نص كوب|68');
+'صنوبر|ملء قبضتين|115\nلوز مقشر||75\nعين جمل مقشر||100\nفستق مقشر||56\nفول سوداني مقشر|ملء قبضة|100\nلب أسمر|ملء قبضتين|83\nلب سوري||83\nلب أبيض||137\nكستناء (أبو فروة)||28\nبندق||88\nكاجو||50\nفشار بدون زيت||24\nفشار بالزيت||31\nفشار المايكروويف||41\nجوز هند مبشور|3 ملاعق مليانة|65\nسمسم محمص|3 ملاعق مليانة|58\nترمس|كوب|215\nتمر (بدون نوى)|3 تمرات|20\nقراسيا (برقوق مجفف)|3 حبات|24\nقمر الدين||17\nمشمشية (مشمش مجفف)|4 حبات|25\nتينية (تين مجفف)|2 حبة|24\nزبيب (عنب مجفف)|ملعقة طعام|20\nمكسرات مشكلة|نص كوب|68');
 pts('لبن وزبادي',
 'حليب (كامل أو قليل أو منزوع الدسم)|كوب وثلث (320 مل)|320\nحليب الصويا|كوب وثلث (320 مل)|320\nحليب جوز الهند|كوب (250 مل)|250\nحليب بودرة مجفف|2 معلقة صغيرة|10\nحليب مكثف|ملعقة ونص كبيرة|28\nزبادي بلدي كامل الدسم سادة|علبتين (220 جم)|220\nلبنة|ثلاثة أرباع كوب (200 جم)|200');
 crb('لبن وزبادي',
@@ -4228,8 +4238,31 @@ function renderMeal(){ setTimeout(syncCorr,0);
 function nrm(t){return String(t||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase()}
 (function(){
   var inp=$('#fsearch'), box=$('#fres');
+  /* لما الخانة فاضية: الأصناف اللي بتاكلها كتير + تصنيفات للتصفح */
+  var fgrp='';
+  function recentFoods(){
+    var cnt={}, lim=Date.now()-90*864e5, by={};
+    DB.forEach(function(f){by[f.n]=f});
+    (entries||[]).forEach(function(e){ if(!e||!Array.isArray(e.meal)||Date.parse(e.ts)<lim)return;
+      e.meal.forEach(function(m){ var n=String((m&&m.n)||'').replace(/\s*\([^)]*جم\)\s*$/,'').trim(); if(by[n])cnt[n]=(cnt[n]||0)+1 }) });
+    return Object.keys(cnt).sort(function(x,y){return cnt[y]-cnt[x]}).slice(0,8).map(function(n){return by[n]});
+  }
+  function item(f){return '<li><button type="button" data-fi="'+f.i+'"><b>'+esc(f.n)+'</b><span>'+esc(foodLabel(f).slice(f.n.length+3))+'</span></button></li>'}
+  function home(){
+    var h='', rf=[]; try{rf=recentFoods()}catch(_){}
+    var groups=[]; DB.forEach(function(f){if(f.g&&groups.indexOf(f.g)<0)groups.push(f.g)});
+    if(fgrp){
+      var L=DB.filter(function(f){return f.g===fgrp});
+      h='<li class="fhd"><button type="button" data-grp="" class="fback">‹ رجوع</button><b>'+esc(fgrp)+'</b><small>'+L.length+' صنف</small></li>'+L.map(item).join('');
+    }else{
+      if(rf.length)h+='<li class="fhd"><b>الأكثر استخدامًا</b></li>'+rf.map(item).join('');
+      h+='<li class="fhd"><b>تصنيفات</b></li><li class="fchips">'+groups.map(function(g){return '<button type="button" data-grp="'+esc(g)+'">'+esc(g)+'</button>'}).join('')+'</li>';
+    }
+    box.innerHTML=h; box.hidden=false; box.classList.add('fhome'); box.scrollTop=0;
+  }
   function show(){
-    var q=nrm(inp.value); if(q.length<1){box.hidden=true; box.innerHTML=''; return}
+    var q=nrm(inp.value); if(q.length<1){fgrp=''; home(); return}
+    box.classList.remove('fhome');
     var parts=q.split(' '), hits=[];
     DB.forEach(function(f){var hay=nrm(f.n+' '+(f.g||'')); if(parts.every(function(p){return hay.indexOf(p)>=0}))hits.push(f)});
     hits.sort(function(a,b){var sa=nrm(a.n).indexOf(parts[0])===0?0:1, sb=nrm(b.n).indexOf(parts[0])===0?0:1; return sa-sb});
@@ -4238,6 +4271,9 @@ function nrm(t){return String(t||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/
     box.hidden=false;
   }
   inp.addEventListener('input',show);
+  inp.addEventListener('focus',function(){if(!nrm(inp.value))show()});
+  box.addEventListener('click',function(e){var g=e.target.closest('button[data-grp]'); if(!g)return; e.stopPropagation(); fgrp=g.dataset.grp; home()});
+  document.addEventListener('pointerdown',function(e){if(box.hidden||box.contains(e.target)||e.target===inp)return; if(box.classList.contains('fhome')&&!nrm(inp.value)){box.hidden=true; box.innerHTML=''; fgrp=''}});
   box.addEventListener('click',function(e){var an=e.target.closest('button[data-addnew]'); if(an){var nm=inp.value.trim(); inp.value=''; box.hidden=true; box.innerHTML=''; nwOpen(nm); return} var b=e.target.closest('button[data-fi]'); if(!b)return; addFood(DB[Number(b.dataset.fi)]); inp.value=''; box.hidden=true; box.innerHTML=''});
 })();
 /* ====== unified "item not in list" box (replaces packaged-product + other-item boxes) ====== */
