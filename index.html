@@ -2908,6 +2908,21 @@ function cgmUI(early){
   if(b)b.hidden=!(on&&cgmReady&&role==='edit');
   if(st){var c=$('#scgm'); st.hidden=!(c&&c.checked); st.textContent=cgmReady?'الربط بالحساس: مفعّل.':'الربط بالحساس: غير مفعّل (يحتاج إعدادًا على Vercel).'}
 }
+/* انتهت مدة السينسر ولم يُركَّب غيره: «أستخدم جهاز قياس مستمر» تتقفل ويرجع التطبيق لتنبيهات القراءة العادية */
+var _cgmOffDone=null;
+function cgmAutoOff(){
+  if(!settings.cgm||!settings.sensorStart||role!=='edit'||!authed||!loaded)return;
+  if(_cgmOffDone===settings.sensorStart)return;
+  var st=new Date(settings.sensorStart+'T00:00:00'), day=Math.floor((Date.now()-st.getTime())/864e5)+1;
+  if(!(day>SENSOR_DAYS+1))return;                       /* يوم سماح بعد آخر يوم */
+  var ok=cgmInfo&&cgmInfo.ok;
+  if(ok&&Date.now()-ok<12*36e5)return;                  /* لسه بيسحب قراءات = اتركبله سينسر جديد ولم يُحدَّث التاريخ */
+  _cgmOffDone=settings.sensorStart;
+  settings.cgm=false; try{persistSettings()}catch(_){}
+  var c=$('#scgm'); if(c)c.checked=false;
+  try{cgmUI()}catch(_){}
+  toast('انتهى السينسر. أُغلق «استخدام جهاز قياس مستمر».');
+}
 var CGM_MSG={cgm_not_configured:'الربط بالحساس غير مُعدّ بعد.',cgm_net:'تعذّر الاتصال بخدمة الحساس. حاول مرة أخرى.',cgm_version:'خدمة الحساس تطلب تحديث الإعداد (LIBRE_VERSION).',cgm_login:'بيانات دخول الحساس غير صحيحة.',cgm_noconn:'لا يوجد حساب متابَع في الحساس.',cgm_noreading:'لا توجد قراءة متاحة الآن.'};
 document.addEventListener('click',async function(e){
   var b=e.target.closest&&e.target.closest('#cgmbtn'); if(!b||b.disabled)return;
@@ -5436,6 +5451,7 @@ function fixBpDate(){
 function render(){try{applySupps()}catch(_){} try{fixBpDate()}catch(_){} setTimeout(function(){try{if(entries.length||mode!=='cloud')stockPopup()}catch(_){}},700); try{var sg0=JSON.stringify([settings.myFoods||[],settings.foodOv||{},(typeof entries!=='undefined'?entries.length:0)]); if(sg0!==_mfSig){_mfSig=sg0; addMyFoodsToDb(); rebuildFoodPick()}}catch(_){}
   try{refreshSuppChips(); updateAplan(); penLeftTxt(); stockTxt(); var sg=$('#sage'); if(sg)sg.textContent=ageTxt()||'—'}catch(_){} 
   var E=prep();
+  try{cgmAutoOff()}catch(_){}
   try{clearNotifs()}catch(_){} try{setTimeout(backfillMeals,600)}catch(_){} try{mmRender(); nwMine()}catch(_){} try{bpPaint()}catch(_){} renderMedRem(); renderStore(); renderBanner(E); renderCare(E); if(!modeTouched&&!editingId&&imode!==defMode()){imode=defMode(); lastMode=null; syncInj()} renderHero(E); renderTresRem(); renderVisitRem(); renderReadRem(E); renderStrips(); renderChart(E); renderLog(E); renderHint(E); gmsg(); renderPresets(); updateCalc();
   if(!$('#report').hidden)buildReport();
   rangeNote(); try{syncInj(); updateCalc(); var _c=$('#calc'); if(_c&&imode!=='meal'&&!trCalcOn())_c.hidden=true; var _tm=$('#tamf'); if(_tm)_tm.hidden=!(imode==='tres'&&role!=='view'); paintTam()}catch(_){}
