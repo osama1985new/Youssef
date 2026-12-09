@@ -539,13 +539,15 @@ async function runCron(host, force) {
       const stamp = e => cairo(Date.parse(e.ts)).stamp;
       if (settings.stripStart) {
         const total = settings.stripN || 50, used = all.filter(e => e.glucose != null && !e.sn && e.note !== 'تسجيل تلقائي من الحساس' && stamp(e) >= settings.stripStart).length, left = total - used;
-        if (left <= 2) due.push(['strips', 'شرائط السكر', left <= 0 ? 'انتهت' : 'باقي ' + left + (left === 1 ? ' شريط' : ' شرائط')]);
+        const sl = [5, 3, 1, 0].find(x => left <= x);
+        if (sl !== undefined) due.push(['stockstrips' + sl, 'شرائط السكر', left <= 0 ? 'انتهت العلبة. ابدأ علبة جديدة' : left === 1 ? 'باقي شريط واحد' : left === 2 ? 'باقي شريطان' : 'باقي ' + left + ' شرائط']);
       }
       if (settings.needleStart) {
         const total = settings.needleN || 100; let used = settings.needleUsed || 0;
         all.forEach(e => { if (stamp(e) < settings.needleStart) return; if (e.apidra > 0 && e.needle === 'new') used++; if (e.tresiba > 0 && (e.needleT || (e.apidra > 0 ? null : e.needle)) === 'new') used++; });
         const left = total - used;
-        if (left <= 3) due.push(['needles', 'أسنان الأقلام', left <= 0 ? 'انتهت' : 'باقي ' + left + (left > 2 ? ' أسنان' : ' سن')]);
+        const nl = [3, 1, 0].find(x => left <= x);
+        if (nl !== undefined) due.push(['stockneedles' + nl, 'أسنان الأقلام', left <= 0 ? 'انتهت الأسنان' : left === 1 ? 'باقي سن واحد' : left === 2 ? 'باقي سنّان' : 'باقي ' + left + ' أسنان']);
       }
       [['A', 'apidra', 'أبيدرا'], ['T', 'tresiba', 'ترسيبا']].forEach(([k, f, nm]) => {
         const cnt = settings['stock' + k], at = settings['stockAt' + k];
@@ -583,7 +585,7 @@ async function runCron(host, force) {
   if (!due.length) return { sent };
   const v = await getVapid();
   for (const [type, title, body] of due) {
-    const mark = type.startsWith('stock') ? await redis(['SET', 'ysg:sent:' + type, '1', 'NX', 'EX', '864000']) : await redis(['SET', 'ysg:sent:' + type + ':' + today + (type === 'fast' ? ':h' + Math.floor(now / 1800e3) : ['bed', 'tres', 'trY'].includes(type) ? ':h' + Math.floor(now / 3600e3) : ''), '1', 'NX', 'EX', '172800']);
+    const mark = type.startsWith('stock') ? await redis(['SET', 'ysg:sent:' + type, '1', 'NX', 'EX', '864000']) : await redis(['SET', 'ysg:sent:' + type + ':' + today + (type === 'fast' ? ':h' + Math.floor(now / 3600e3) : type === 'bed' ? ':h' + Math.floor(now / 7200e3) : ['tres', 'trY'].includes(type) ? ':h' + Math.floor(now / 10800e3) : ''), '1', 'NX', 'EX', '172800']);
     if (mark !== 'OK') continue;
     for (const sb of subs) await pushTo(sb, { t: title, b: body, tag: type.split(':')[0] }, v, host);
     sent.push(type.split(':')[0]);
