@@ -538,7 +538,7 @@ async function runCron(host, force) {
       for (let i = 1; i < (flat || []).length; i += 2) { try { all.push(JSON.parse(flat[i])); } catch (x) {} }
       const stamp = e => cairo(Date.parse(e.ts)).stamp;
       if (settings.stripStart) {
-        const total = settings.stripN || 50, used = all.filter(e => e.glucose != null && stamp(e) >= settings.stripStart).length, left = total - used;
+        const total = settings.stripN || 50, used = all.filter(e => e.glucose != null && !e.sn && e.note !== 'تسجيل تلقائي من الحساس' && stamp(e) >= settings.stripStart).length, left = total - used;
         if (left <= 2) due.push(['strips', 'شرائط السكر', left <= 0 ? 'انتهت' : 'باقي ' + left + (left === 1 ? ' شريط' : ' شرائط')]);
       }
       if (settings.needleStart) {
