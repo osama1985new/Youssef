@@ -2226,6 +2226,11 @@ details.day .rows .row .acts .del[data-armed]{width:auto!important; padding:0 12
 .fres .fchips{display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px 14px}
 .fres .fchips button{width:auto; flex-direction:row; padding:9px 14px; border:1px solid var(--line); border-radius:999px; font-size:14px; font-weight:600; background:var(--surface)}
 .fres .fchips button:active{background:color-mix(in srgb,var(--fc,var(--accent)) 12%,var(--surface))}
+
+/* صفحة التقرير: أحمر فاتح بدل البنفسجي */
+:root{--c-rep:#D9686E}
+@media (prefers-color-scheme: dark){:root{--c-rep:#F2A0A4}}
+:root[data-theme="light"]{--c-rep:#D9686E} :root[data-theme="dark"]{--c-rep:#F2A0A4}
 </style>
 </head>
 <body>
