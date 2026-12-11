@@ -2288,6 +2288,13 @@ li.mi.open>.mi-body{z-index:901!important}
 
 li.mi.open:has([data-edone]) .mi-done{display:none!important}
 .mtotal{position:relative!important; bottom:auto!important}
+
+.mtotal:empty{display:none!important}
+.mtotal:empty::before{display:none!important}
+
+.mi-chips button.on{background:var(--accent); color:#fff; border-color:transparent}
+.mi-wt{display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px; font-size:14px; color:var(--muted)}
+.mi-wt input{width:96px; min-height:46px; text-align:center; font-size:19px; font-weight:700}
 </style>
 </head>
 <body>
@@ -2730,7 +2737,7 @@ var CORE_TXT=[
 'egg|بيضة|بيضة|0',
 'sal|سلطة|كوب|5',
 'ful|فول مدمس|4 ملاعق (75 جم)|15|75',
-'bread|رغيف بلدي|رغيف|60',
+'bread|رغيف بلدي|رغيف|60|120',
 'sote|خضار سوتيه|نص كوب|5',
 'chick|ربع فرخة مشوية|ربع فرخة|0',
 'rice|رز أبيض|ملعقتين مليانين (50 جم)|15|50',
@@ -4314,6 +4321,12 @@ function fracWord(q){var r=Math.round(q*100)/100,w={0.25:'ربع',0.33:'ثلث',
 function qf(q){return String(Math.round(q*100)/100)}
 function qtxt(q,u){return (q===2&&UPL[u]?'':qf(q)+' ')+(u?unitLbl(u,q):'')}
 var openMi=-1;
+function cntExtra(m,i){
+  var h='';
+  if(m.step<1)h+='<div class="mi-chips">'+[[0.25,'ربع'],[0.5,'نص'],[0.75,'٣ أرباع'],[1,'كامل']].map(function(k){return '<button type="button" data-qset="'+i+':'+k[0]+'"'+(Math.abs(m.q-k[0])<1e-6?' class="on"':'')+'>'+k[1]+'</button>'}).join('')+'</div>';
+  if(m.w>0)h+='<label class="mi-wt">الوزن <input type="text" inputmode="decimal" data-f="wg" value="'+fmt(r1(m.q*m.w))+'" aria-label="الوزن بالجرام"> جم</label>';
+  return h;
+}
 function pointG(m){return m.c>0&&m.w>0?15*m.w/m.c:m.w}
 function miSum(m){
   if(m.mode==='g')return fmt(m.gr||0)+' جم';
@@ -4334,6 +4347,7 @@ function renderMeal(){ setTimeout(syncCorr,0);
        +(m.alts&&m.alts.length?'<select class="unsel" data-unit="'+i+'" aria-label="الوحدة"><option value="0"'+(m.cur?'':' selected')+'>'+esc(m.bu)+'</option>'+m.alts.map(function(a,j){return '<option value="'+(j+1)+'"'+(m.cur===j+1?' selected':'')+'>'+esc(a.u)+'</option>'}).join('')+'</select>':'<span class="un" data-un>'+esc(ulabel(m))+'</span>')
        +'</div><button type="button" class="rb" data-q="'+i+'" data-d="-1" aria-label="أقل">−</button></div>'
        +'<input type="range" class="mi-rng" data-rng min="0" max="'+rmax+'" step="'+(m.step>=1?1:m.step)+'" value="'+Math.min(m.q,rmax)+'" aria-label="الكمية">';
+    if(m.mode!=='g'&&!m.fruit)amount+=cntExtra(m,i);
     var opts='';
     if(m.w>0)opts+='<button type="button" class="link" data-mode="'+i+'">'+(m.mode==='g'?(m.u==='حصة'||m.u==='معلقة'||m.u==='كوب'?'بال'+m.u:'بالعدد'):'بالجرام')+'</button>';
     if(m.fruit||(m.editc&&!m.u))opts+='<label>كارب الوحدة <input type="text" inputmode="decimal" data-f="c" value="'+(m.c==null?'':fmt(m.c))+'"> جم</label>';
@@ -4787,6 +4801,7 @@ $('#mlist').addEventListener('click',function(ev){
   var b=ev.target.closest('button'); if(!b)return;
   if(b.dataset.mopen!==undefined){openMi=Number(b.dataset.mopen); renderMeal(); return}
   if(b.dataset.mclose!==undefined){openMi=-1; renderMeal(); updateCalc(); return}
+  if(b.dataset.qset!==undefined){var qp=b.dataset.qset.split(':'), qm=mealItems[Number(qp[0])]; if(qm){qm.q=Number(qp[1]); renderMeal(); updateCalc()} return}
   if(b.dataset.gset!==undefined){var gp=b.dataset.gset.split(':'), gm3=mealItems[Number(gp[0])]; if(gm3){gm3.gr=Number(gp[1]); renderMeal(); updateCalc()} return}
   if(b.dataset.rm!==undefined){mealItems.splice(Number(b.dataset.rm),1); openMi=-1; renderMeal(); updateCalc(); return}
   if(b.dataset.q!==undefined){
@@ -4828,7 +4843,8 @@ $('#mlist').addEventListener('input',function(ev){
   else{
     var v=num(inp.value); var vbad=(v==null||isNaN(v)); v=vbad?0:v;
     if(inp.dataset.f==='c'&&vbad){m.c=null; m.bc=null; setTot(li,m); updateCalc(); return}
-    if(inp.dataset.f==='gr')m.gr=v; else if(inp.dataset.f==='q'){m.q=v; var rg=li.querySelector('[data-rng]'); if(rg){if(v>Number(rg.max))rg.max=Math.ceil(v*2); rg.value=v} var un=li.querySelector('[data-un]'); if(un)un.textContent=ulabel(m)} else {m.c=v; m.bc=v}
+    if(inp.dataset.f==='gr')m.gr=v; else if(inp.dataset.f==='wg'){if(m.w>0){m.q=r4(v/m.w); var qi2=li.querySelector('[data-f="q"]'); if(qi2)qi2.value=qf(m.q); var rg2=li.querySelector('[data-rng]'); if(rg2){if(m.q>Number(rg2.max))rg2.max=Math.ceil(m.q*2); rg2.value=m.q} var un2=li.querySelector('[data-un]'); if(un2)un2.textContent=ulabel(m)}} else if(inp.dataset.f==='q'){m.q=v; var wi=li.querySelector('[data-f="wg"]'); if(wi&&m.w>0)wi.value=fmt(r1(v*m.w)); var rg=li.querySelector('[data-rng]'); if(rg){if(v>Number(rg.max))rg.max=Math.ceil(v*2); rg.value=v} var un=li.querySelector('[data-un]'); if(un)un.textContent=ulabel(m)} else {m.c=v; m.bc=v}
+    li.querySelectorAll('[data-qset]').forEach(function(bt){bt.classList.toggle('on',Math.abs(Number(bt.dataset.qset.split(':')[1])-m.q)<1e-6)});
     setTot(li,m);
   }
   updateCalc();
@@ -4897,12 +4913,17 @@ function corrUnits(bg){
   return null;
 }
 function trCalcOn(){return imode==='tres'&&settings.plan>0&&!editingId&&role!=='view'}
+function paintTotal(){
+  var items=allMeal(), carbs=mealCarbs(items), ui=unkItems(items), has=items.length>0;
+  $('#mtotal').innerHTML=!has?'':ui.length?'كارب الوجبة (غير مكتمل) <b>'+fmt(r1(carbs))+'+ جم</b><span class="small warnx">يوجد '+ui.length+' صنف كارب غير معروف أو غير مؤكد: '+esc(ui.map(function(m){return m.disp||m.name}).join('، '))+'. هذا الرقم ناقص ولا يُستخدم في حساب الجرعة.</span>':'كارب الوجبة <b>'+fmt(r1(carbs))+' جم</b>';
+}
 function updateCalc(){
+  paintTotal();
   var el=$('#calc'), slot=curSlot(), g=num($('#g').value); if(isNaN(g))g=null;
   if(imode==='tres'){if(trCalcOn()){el.innerHTML='<div class="calc"><p class="eyebrow">الجرعة الثابتة المحدّدة من الطبيب</p><p class="calcbig">'+fmt(settings.plan)+'<small>وحدة ترسيبا</small></p></div>'; el.hidden=false}else{el.innerHTML=''; el.hidden=true} return}
   var items=allMeal(), carbs=mealCarbs(items), ui=unkItems(items), has=items.length>0, before=BEFORE.indexOf(slot)>=0;
   var grp=slotGroup(slot), icr=icrForGroup(grp);
-  $('#mtotal').innerHTML=!has?'':ui.length?'كارب الوجبة (غير مكتمل) <b>'+fmt(r1(carbs))+'+ جم</b><span class="small warnx">يوجد '+ui.length+' صنف كارب غير معروف أو غير مؤكد: '+esc(ui.map(function(m){return m.disp||m.name}).join('، '))+'. هذا الرقم ناقص ولا يُستخدم في حساب الجرعة.</span>':(items.length>1?'كارب الوجبة <b>'+fmt(r1(carbs))+' جم</b>':'');
+  paintTotal();
   var nt=$('#mnote'); if(nt)nt.hidden=!has;
   $('#icrbox').hidden=!(has&&settings.carbMode&&!icr);
   var afterSlot=slot.indexOf('_after')>0;
