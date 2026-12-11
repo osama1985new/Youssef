@@ -2231,6 +2231,63 @@ details.day .rows .row .acts .del[data-armed]{width:auto!important; padding:0 12
 :root{--c-rep:#D9686E}
 @media (prefers-color-scheme: dark){:root{--c-rep:#F2A0A4}}
 :root[data-theme="light"]{--c-rep:#D9686E} :root[data-theme="dark"]{--c-rep:#F2A0A4}
+
+/* ===== grams entry + category rows ===== */
+.mi-g .bigq{display:flex; align-items:baseline; justify-content:center; gap:6px; flex:1; min-width:0}
+.mi-g .bigq input{width:96px; min-height:52px; font-size:26px; font-weight:700; text-align:center}
+.mi-g .bigq .un{font-size:16px; color:var(--muted)}
+.mi-gh{margin:6px 0 0; text-align:center; font-size:13px; color:var(--muted)}
+.fres.fhome{max-height:min(68vh,560px)!important}
+.fres button.fcr{flex-direction:row!important; align-items:center!important; gap:12px; padding:10px 14px!important}
+.fcr .ic{flex:none; width:46px; height:46px; border-radius:13px; display:grid; place-items:center; background:color-mix(in srgb,var(--fc,var(--accent)) 9%,var(--surface)); border:1px solid color-mix(in srgb,var(--fc,var(--accent)) 22%,var(--line))}
+.fcr .tx{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; text-align:start}
+.fcr .tx b{font-size:16.5px; font-weight:700}
+.fcr .tx small{font-size:12.5px; color:var(--muted)}
+.fcr .ch{flex:none; color:var(--muted); font-size:22px}
+
+/* ===== compact meal rows + bottom sheet ===== */
+#mlist>li.mi{padding:0!important; overflow:visible}
+.mi-row{display:flex; align-items:center; gap:10px; width:100%; min-height:62px; padding:10px 14px; border:0; background:transparent; color:var(--ink); font:inherit; text-align:start; cursor:pointer}
+.mi-row .mr-n{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.mi-row .mr-n b{font-size:16px; font-weight:700; white-space:normal}
+.mi-row .mr-n small{font-size:13px; color:var(--muted)}
+.mi-row .mr-c{flex:none; text-align:center; font-size:14px; color:var(--accent)}
+.mi-row .mr-c b{font-size:20px; font-family:var(--f-display)}
+.mi-row .mr-c small{display:block; font-size:11.5px; color:var(--muted)}
+.mi-row .mr-ch{flex:none; color:var(--muted); font-size:22px}
+li.mi:not(.open)>.mi-body{display:none}
+.mi-grip,.mi-done{display:none}
+li.mi.open>.mi-row{display:none}
+li.mi.open>.mi-body{display:block; position:fixed; left:0; right:0; bottom:0; z-index:60; max-height:88vh; overflow:auto; -webkit-overflow-scrolling:touch; background:var(--surface); border-radius:24px 24px 0 0; padding:12px 18px calc(18px + env(safe-area-inset-bottom,0px)); box-shadow:0 -10px 34px rgba(0,0,0,.28)}
+li.mi.open .mi-grip{display:block; width:44px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 12px}
+li.mi.open .mi-done{display:block; width:100%; min-height:52px; margin-top:12px}
+.mbd{position:fixed; inset:0; z-index:55; background:rgba(15,25,22,.5)}
+.mbd[hidden]{display:none}
+body.mi-lock{overflow:hidden}
+.mi-chips{display:flex; gap:8px; justify-content:center; margin:8px 0 4px; flex-wrap:wrap}
+.mi-chips button{min-height:38px; min-width:58px; padding:6px 14px; border-radius:999px; border:1px solid var(--line); background:var(--field); color:var(--accent); font:inherit; font-size:15px; font-weight:600; cursor:pointer}
+.mi-chips button:active{background:var(--line)}
+.fres button.fit{flex-direction:row!important; align-items:center!important; justify-content:space-between; gap:10px}
+.fit .fn{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; text-align:start}
+.fit em{flex:none; font-style:normal; font-size:12.5px; font-weight:700; color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); border-radius:999px; padding:4px 10px}
+.mtotal{position:sticky; bottom:calc(96px + env(safe-area-inset-bottom,0px)); z-index:20; box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.mi-opts .link{font-size:15px; min-height:40px}
+
+/* ===== sheet fix: neutralise ancestors that trap position:fixed ===== */
+form#f:has(li.mi.open){-webkit-backdrop-filter:none!important; backdrop-filter:none!important; animation:none!important; transform:none!important; overflow:visible!important}
+.panel:has(li.mi.open){animation:none!important; transform:none!important}
+#mlist>li.mi.open{animation:none!important; transform:none!important}
+.mbd{z-index:900!important}
+li.mi.open>.mi-body{z-index:901!important}
+/* ===== dark total card ===== */
+.mtotal{position:relative; display:flex!important; flex-wrap:wrap; align-items:baseline!important; justify-content:space-between!important; gap:2px 12px; margin:14px 0!important; padding:16px 18px 16px 58px!important; border-radius:20px!important; border:0!important; color:#BFD4FF!important; font-size:15px!important; background:linear-gradient(145deg,#12244A 0%,#1A3563 100%)!important; box-shadow:0 8px 22px rgba(18,36,74,.35)!important}
+.mtotal>b{font-size:40px!important; line-height:1.1; color:#fff!important; font-family:var(--f-display)}
+.mtotal::before{content:""; position:absolute; left:16px; top:16px; width:28px; height:28px; background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238FBBFF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='4'/%3E%3Cpath d='M6 14l3-3 3 3 5-6'/%3E%3C/svg%3E")}
+.mtotal .small{color:#A9C1EC!important; flex-basis:100%; margin:4px 0 0!important}
+.mtotal .warnx{color:#FFD58A!important}
+
+li.mi.open:has([data-edone]) .mi-done{display:none!important}
+.mtotal{position:relative!important; bottom:auto!important}
 </style>
 </head>
 <body>
@@ -2322,7 +2379,7 @@ details.day .rows .row .acts .del[data-armed]{width:auto!important; padding:0 12
         <span id="nwcnt" hidden></span></details>
       </div>
       </div>
-      <ul class="mlist" id="mlist"></ul>
+      <ul class="mlist" id="mlist"></ul><div class="mbd" id="mbd" hidden></div>
       <p class="mtotal" id="mtotal"></p>
       <p class="small mnote" id="mnote" hidden>القيم تقريبية، وأحجام الملاعق والأرغفة والحصص تختلف.</p>
       <div class="xtra">
@@ -2673,8 +2730,7 @@ var CORE_TXT=[
 'egg|بيضة|بيضة|0',
 'sal|سلطة|كوب|5',
 'ful|فول مدمس|4 ملاعق (75 جم)|15|75',
-'bread|نص رغيف بلدي|نص رغيف|30',
-'bread4|ربع رغيف بلدي|ربع رغيف|15',
+'bread|رغيف بلدي|رغيف|60',
 'sote|خضار سوتيه|نص كوب|5',
 'chick|ربع فرخة مشوية|ربع فرخة|0',
 'rice|رز أبيض|ملعقتين مليانين (50 جم)|15|50',
@@ -2768,33 +2824,33 @@ pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'كشك',d:'',c:15
 pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'محشي الكوسا (كوسة)',d:'',c:15,w:107});
 pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'كفتة الأرز بالصلصة',d:'',c:15,w:93});
 pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'صينية البطاطس بالفرن',d:'مكتوبة مسقعة في الصورة',c:15,w:115});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'قطعة جناح (فراخ) كنتاكي الخلطة الأصلية',d:'5 أجنحة = نقطة',c:3.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'قطعة صدر دجاج (فراخ) كنتاكي الخلطة الأصلية',d:'صدر ونصف = نقطة',c:11.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'قطعة فخذ Extra Crispy Chicken',d:'3 قطع = نقطة',c:5.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'قطعة صدر دجاج (فراخ) كنتاكي ناشفيل',d:'القطعة = 1.5 نقطة',c:21.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'قطعة جناح دجاج (فراخ مشوي كنتاكي)',d:'لا تحتسب بنقاط',c:0.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'قطعة صدر دجاج (فراخ) كنتاكي مشوي',d:'لا تحتسب بنقاط',c:1.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'قطعة تندر دجاج (فراخ كنتاكي مقرمش)',d:'3 قطع = نقطة',c:8.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'دجاج (فراخ) ليتل ساندويتش من كنتاكي',d:'السندويتش = نقطتين',c:27.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'ساندوتش دجاج (فراخ حار من كنتاكي)',d:'السندويتش = 3.5 نقطة',c:49.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'وجبة فيموس بول كنتاكي',d:'الوجبة = نقطتين',c:27.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'كريب شيش طاووق صغير 115 جرام',d:'السندويتش = نقطة',c:12.7,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'كريب شيش طاووق كبير 204 جرام',d:'السندويتش = 1.5 نقطة',c:22.7,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالجبنة وزن 105 جرام',d:'الشريحة = 2.4 نقطة',c:35.7,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالجبنة الإضافية وزن 105 جرام',d:'الشريحة = 2.3 نقطة',c:34.7,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالبيبروني وزن 105 جرام',d:'الشريحة = 2.4 نقطة',c:35.5,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالسجق وزن 105 جرام',d:'الشريحة = 2.4 نقطة',c:35.5,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا باللحوم والخضار وزن 105 جرام',d:'الشريحة = 1.7 نقطة',c:25.9,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالخضار وزن 105 جرام',d:'الشريحة = 1.9 نقطة',c:29.8,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا مارغريتا وزن 105 جرام',d:'الشريحة = 1.8 نقطة',c:26.9,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا صقلية وزن 105 جرام',d:'الشريحة ≈ نقطتين',c:29.3,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'طبق سلطة سيزر بالدجاج 100 جرام',d:'100 جم',c:6.0,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'سندويتش مخ مقلي 100 جرام',d:'السندويتش = 1.5 نقطة',c:21.9,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'سندويتش باذنجان مقلي 100 جرام',d:'السندويتش = نقطتين',c:31.9,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'سندويتش كبدة مقلي 100 جرام',d:'السندويتش = نقطتين',c:29.7,w:0});
-pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'سندويتش جمبري مقلي 100 جرام',d:'السندويتش = نقطتين',c:29.1,w:0});
-pushFood({g:'منتجات سوبر ماركت (للقطعة)',n:'دوريتوس (وزن الكيس 68-78 جم)',d:'الكيس = 3.2 نقطة',c:48.0,w:0});
-pushFood({g:'منتجات سوبر ماركت (للقطعة)',n:'بطاطس شيبسي (كيس)',d:'الكيس = 2.6 نقطة',c:40.0,w:0});
+pushFood({pk:'قطعة',g:'بيتزا ومعجنات ووجبات برة',n:'قطعة جناح (فراخ) كنتاكي الخلطة الأصلية',d:'5 أجنحة = نقطة',c:3.0,w:0});
+pushFood({pk:'قطعة',g:'بيتزا ومعجنات ووجبات برة',n:'قطعة صدر دجاج (فراخ) كنتاكي الخلطة الأصلية',d:'صدر ونصف = نقطة',c:11.0,w:0});
+pushFood({pk:'قطعة',g:'بيتزا ومعجنات ووجبات برة',n:'قطعة فخذ Extra Crispy Chicken',d:'3 قطع = نقطة',c:5.0,w:0});
+pushFood({pk:'قطعة',g:'بيتزا ومعجنات ووجبات برة',n:'قطعة صدر دجاج (فراخ) كنتاكي ناشفيل',d:'القطعة = 1.5 نقطة',c:21.0,w:0});
+pushFood({pk:'قطعة',g:'بيتزا ومعجنات ووجبات برة',n:'قطعة جناح دجاج (فراخ مشوي كنتاكي)',d:'لا تحتسب بنقاط',c:0.0,w:0});
+pushFood({pk:'قطعة',g:'بيتزا ومعجنات ووجبات برة',n:'قطعة صدر دجاج (فراخ) كنتاكي مشوي',d:'لا تحتسب بنقاط',c:1.0,w:0});
+pushFood({pk:'قطعة',g:'بيتزا ومعجنات ووجبات برة',n:'قطعة تندر دجاج (فراخ كنتاكي مقرمش)',d:'3 قطع = نقطة',c:8.0,w:0});
+pushFood({pk:'ساندويتش',g:'بيتزا ومعجنات ووجبات برة',n:'دجاج (فراخ) ليتل ساندويتش من كنتاكي',d:'السندويتش = نقطتين',c:27.0,w:0});
+pushFood({pk:'ساندويتش',g:'بيتزا ومعجنات ووجبات برة',n:'ساندوتش دجاج (فراخ حار من كنتاكي)',d:'السندويتش = 3.5 نقطة',c:49.0,w:0});
+pushFood({pk:'وجبة',g:'بيتزا ومعجنات ووجبات برة',n:'وجبة فيموس بول كنتاكي',d:'الوجبة = نقطتين',c:27.0,w:0});
+pushFood({pk:'ساندويتش',g:'بيتزا ومعجنات ووجبات برة',n:'كريب شيش طاووق صغير 115 جرام',d:'السندويتش = نقطة',c:12.7,w:0});
+pushFood({pk:'ساندويتش',g:'بيتزا ومعجنات ووجبات برة',n:'كريب شيش طاووق كبير 204 جرام',d:'السندويتش = 1.5 نقطة',c:22.7,w:0});
+pushFood({pk:'شريحة',g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالجبنة وزن 105 جرام',d:'الشريحة = 2.4 نقطة',c:35.7,w:0});
+pushFood({pk:'شريحة',g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالجبنة الإضافية وزن 105 جرام',d:'الشريحة = 2.3 نقطة',c:34.7,w:0});
+pushFood({pk:'شريحة',g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالبيبروني وزن 105 جرام',d:'الشريحة = 2.4 نقطة',c:35.5,w:0});
+pushFood({pk:'شريحة',g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالسجق وزن 105 جرام',d:'الشريحة = 2.4 نقطة',c:35.5,w:0});
+pushFood({pk:'شريحة',g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا باللحوم والخضار وزن 105 جرام',d:'الشريحة = 1.7 نقطة',c:25.9,w:0});
+pushFood({pk:'شريحة',g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا بالخضار وزن 105 جرام',d:'الشريحة = 1.9 نقطة',c:29.8,w:0});
+pushFood({pk:'شريحة',g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا مارغريتا وزن 105 جرام',d:'الشريحة = 1.8 نقطة',c:26.9,w:0});
+pushFood({pk:'شريحة',g:'بيتزا ومعجنات ووجبات برة',n:'شريحة بيتزا صقلية وزن 105 جرام',d:'الشريحة ≈ نقطتين',c:29.3,w:0});
+pushFood({pk:'طبق',g:'بيتزا ومعجنات ووجبات برة',n:'طبق سلطة سيزر بالدجاج 100 جرام',d:'100 جم',c:6.0,w:0});
+pushFood({pk:'ساندويتش',g:'بيتزا ومعجنات ووجبات برة',n:'سندويتش مخ مقلي 100 جرام',d:'السندويتش = 1.5 نقطة',c:21.9,w:0});
+pushFood({pk:'ساندويتش',g:'بيتزا ومعجنات ووجبات برة',n:'سندويتش باذنجان مقلي 100 جرام',d:'السندويتش = نقطتين',c:31.9,w:0});
+pushFood({pk:'ساندويتش',g:'بيتزا ومعجنات ووجبات برة',n:'سندويتش كبدة مقلي 100 جرام',d:'السندويتش = نقطتين',c:29.7,w:0});
+pushFood({pk:'ساندويتش',g:'بيتزا ومعجنات ووجبات برة',n:'سندويتش جمبري مقلي 100 جرام',d:'السندويتش = نقطتين',c:29.1,w:0});
+pushFood({pk:'كيس',g:'منتجات سوبر ماركت (للقطعة)',n:'دوريتوس (وزن الكيس 68-78 جم)',d:'الكيس = 3.2 نقطة',c:48.0,w:0});
+pushFood({pk:'كيس',g:'منتجات سوبر ماركت (للقطعة)',n:'بطاطس شيبسي (كيس)',d:'الكيس = 2.6 نقطة',c:40.0,w:0});
 pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'الرنجة',d:'لا تُحتسب بنقاط',c:0,w:0});
 pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'لسان البقر مطبوخ',d:'لا تُحتسب بنقاط',c:0,w:0});
 pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'لحم مفروم مطبوخ (معصج) 30% دهون',d:'لا تُحتسب بنقاط',c:0,w:0});
@@ -2802,19 +2858,19 @@ pushFood({g:'بيتزا ومعجنات ووجبات برة',n:'سمك سردين
 
 /* ready meals: [group, name, [[key, portions], ...]] */
 var PRESETS=[
- ['bf','فول وبيض وعيش',[['ful',2],['egg',2],['sal',1],['bread',1]]],
- ['bf','قريش وبيض وعيش',[['qar',1],['egg',2],['sal',1],['bread',1]]],
- ['bf','زبادي وفاكهة وعيش',[['yog',2],['fruit',1],['bread4',1]]],
- ['bf','جبنة وبيض وسلطة',[['cheese',1],['egg',2],['sal',1],['bread4',1]]],
+ ['bf','فول وبيض وعيش',[['ful',2],['egg',2],['sal',1],['bread',0.5]]],
+ ['bf','قريش وبيض وعيش',[['qar',1],['egg',2],['sal',1],['bread',0.5]]],
+ ['bf','زبادي وفاكهة وعيش',[['yog',2],['fruit',1],['bread',0.25]]],
+ ['bf','جبنة وبيض وسلطة',[['cheese',1],['egg',2],['sal',1],['bread',0.25]]],
  ['ln','فرخة مشوية ورز وخضار',[['chick',1],['rice',3],['sote',1],['sal',1]]],
  ['ln','سمك ورز بسمتي وسلطة',[['fish',1],['basm',3],['sal',1],['veg',1]]],
  ['ln','كبدة وبطاطس مشوية',[['liver',1],['pot',2],['sal',1]]],
  ['ln','ملوخية ولحمة ورز',[['molo',1],['meat',1],['rice',2]]],
  ['ln','مكرونة وتونة وسلطة',[['pasta',3],['tuna',1],['sal',1]]],
  ['ln','محاشي وفرخة',[['mahshi',3],['chick',1],['sal',1]]],
- ['ln','مسقعة وعيش',[['mosa',1],['bread4',2],['sal',1]]],
+ ['ln','مسقعة وعيش',[['mosa',1],['bread',0.5],['sal',1]]],
  ['ln','مكرونة بشاميل وسلطة',[['bech',3],['sal',1]]],
- ['dn','تونة وسلطة وعيش',[['tuna',1],['sal',1],['bread4',1]]],
+ ['dn','تونة وسلطة وعيش',[['tuna',1],['sal',1],['bread',0.25]]],
  ['dn','جبنة وبيض (كارب قليل)',[['cheese',1],['egg',2],['sal',1]]],
  ['dn','لحمة وخضار سوتيه',[['meat',1],['sote',2],['sal',1]]],
  ['dn','زبادي وقريش وسلطة',[['yog',1],['qar',1],['sal',1]]],
@@ -4181,12 +4237,13 @@ function totHtml(m){
 }
 function setTot(li,m){var t=li.querySelector('.mi-t'); if(t)t.innerHTML=totHtml(m)}
 function ulabel(m){return m.u?unitLbl(m.u,m.q)+(m.q<1&&fracWord(m.q)?' ('+fracWord(m.q)+')':''):''}
-var UPL={'معلقة':['معلقة','معلقتين','معالق'],'رغيف':['رغيف','رغيفين','أرغفة'],'ثمرة':['ثمرة','ثمرتين','ثمرات'],'كوب':['كوب','كوبين','أكواب'],'صباع':['صباع','صباعين','أصابع'],'حبة':['حبة','حبتين','حبات'],'قطعة':['قطعة','قطعتين','قطع'],'علبة':['علبة','علبتين','علب'],'حصة':['حصة','حصتين','حصص'],'شريحة':['شريحة','شريحتين','شرائح'],'كيس':['كيس','كيسين','أكياس'],'فلفلاية':['فلفلاية','فلفلايتين','فلفلايات']};
+var UPL={'معلقة':['معلقة','معلقتين','معالق'],'رغيف':['رغيف','رغيفين','أرغفة'],'ثمرة':['ثمرة','ثمرتين','ثمرات'],'كوب':['كوب','كوبين','أكواب'],'صباع':['صباع','صباعين','أصابع'],'حبة':['حبة','حبتين','حبات'],'قطعة':['قطعة','قطعتين','قطع'],'علبة':['علبة','علبتين','علب'],'حصة':['حصة','حصتين','حصص'],'شريحة':['شريحة','شريحتين','شرائح'],'كيس':['كيس','كيسين','أكياس'],'فلفلاية':['فلفلاية','فلفلايتين','فلفلايات'],'ساندويتش':['ساندويتش','ساندويتشين','ساندويتشات'],'وجبة':['وجبة','وجبتين','وجبات'],'عبوة':['عبوة','عبوتين','عبوات'],'طبق':['طبق','طبقين','أطباق']};
 function unitLbl(u,q){var p=UPL[u]; if(!p)return u; if(q===2)return p[1]; if(q>=3&&q<=10&&Math.floor(q)===q)return p[2]; return p[0]}
 var FRAC={'ربع':.25,'نص':.5,'ثلث':1/3,'سدس':1/6};
 function unitOf(f){
   var o=f.ov; if(o&&o.u)return {u:o.u,n:1,c:o.c,w:o.w||0,desc:o.d||'',dunk:!o.d,drev:'',step:o.s||0.5,alts:o.a||[],src:'ov',raw:f.d||''};
   if(f.un)return {u:f.un.u,n:1,c:f.c,w:f.w||0,desc:f.un.d||'',dunk:!f.un.d,drev:'',step:f.un.s||0.5,alts:f.un.a||[],src:(f.s==='hamad'||f.s==='om')?f.s:'my',raw:f.d||''};
+  if(f.pk)return {u:f.pk,n:1,c:f.c,w:0,desc:f.d||'',dunk:false,drev:'',step:1,alts:[],src:'tbl',raw:f.d||''};
   var d=String(f.d||''), n=1, u='حصة', step=.5, m;
   if(f.k==='fruit'||f.fruit){u='ثمرة'}
   else if((m=d.match(/(ربع|نص|ثلث)?\s*ثمرة/))){u='ثمرة'; n=m[1]?FRAC[m[1]]:1}
@@ -4207,6 +4264,8 @@ function unitOf(f){
   else if(/^علبة/.test(d)){u='علبة'}
   else if(/^(قطعة|شريحة|كيس)/.test(d)){u=d.match(/^(قطعة|شريحة|كيس)/)[1]}
   else if(/^(واحدة|حبة)/.test(d)){u='حبة'}
+  if(u==='حصة'&&/(ساندو[يت]ش|سندويتش)/.test(d)){u='ساندويتش';step=1}
+  if(u==='حصة'&&f.g==='منتجات سوبر ماركت (للقطعة)'){u='عبوة';step=1}
   if(!(n>0))n=1;
   var dt=descOf(d,u);
   return {u:u,n:n,c:r4(f.c/n),w:r4((f.w||0)/n),desc:dt.t,dunk:dt.unk,drev:dt.rev,step:step,alts:[],src:f.e?'est':((f.s==='hamad'||f.s==='om')?f.s:f.g==='أكلك المعتاد'?'core':'tbl'),raw:d};
@@ -4231,16 +4290,17 @@ function setUnit(m,idx){
 }
 function r4(x){return Math.round(x*10000)/10000}
 function newItem(f,q){
-  var o=unitOf(f), fr=f.k==='fruit';
+  var o=unitOf(f), fr=f.k==='fruit', gm=!fr&&(o.u==='حصة'||o.u==='معلقة'||o.u==='كوب')&&o.w>0;
   var qq=(q||1)*o.n; if(f.k==='fruit')qq=q||1;
-  var m={k:f.k||('x'+f.i),fk:f.n,name:fr?'':f.n,disp:f.n,d:o.desc,w:o.w,c:o.c,est:o.src==='est',q:qq,mode:'n',gr:Math.round(qq*o.w),fruit:fr,editc:false,
+  var m={k:f.k||('x'+f.i),fk:f.n,name:fr?'':f.n,disp:f.n,d:o.desc,w:o.w,c:o.c,est:o.src==='est',q:qq,mode:gm?'g':'n',gr:Math.round(qq*o.w),fruit:fr,editc:false,
     u:o.u,step:o.step,src:o.src,bu:o.u,bc:o.c,bw:o.w,alts:o.alts||[],cur:0,dunk:o.dunk,drev:o.drev,raw:o.raw,d0:o.desc,pend:false};
   return m;
 }
 function addFood(f){
   var k=f.k||('x'+f.i), ex=mealItems.filter(function(m){return m.k===k})[0];
-  if(ex&&!ex.fruit){ex.q=r4(ex.q+(ex.step>=1?1:ex.step))}
+  if(ex&&!ex.fruit){if(ex.mode==='g'&&ex.w>0){ex.gr=Math.round((ex.gr||0)+ex.w)}else ex.q=r4(ex.q+(ex.step>=1?1:ex.step))}
   else mealItems.push(newItem(f,1));
+  openMi=ex&&!ex.fruit?mealItems.indexOf(ex):mealItems.length-1;
   renderMeal(); updateCalc();
 }
 function descLine(m){
@@ -4253,28 +4313,36 @@ function descLine(m){
 function fracWord(q){var r=Math.round(q*100)/100,w={0.25:'ربع',0.33:'ثلث',0.5:'نص',0.67:'ثلثين',0.75:'تلات أرباع'}[r]; return w||''}
 function qf(q){return String(Math.round(q*100)/100)}
 function qtxt(q,u){return (q===2&&UPL[u]?'':qf(q)+' ')+(u?unitLbl(u,q):'')}
+var openMi=-1;
+function pointG(m){return m.c>0&&m.w>0?15*m.w/m.c:m.w}
+function miSum(m){
+  if(m.mode==='g')return fmt(m.gr||0)+' جم';
+  return qtxt(m.q,m.u)+(m.w>0?' · ≈ '+fmt(r1(m.q*m.w))+' جم':'');
+}
 function renderMeal(){ setTimeout(syncCorr,0);
   var el=$('#mlist'), ro=(role==='view');
   el.innerHTML=mealItems.map(function(m,i){
     var top=m.fruit
       ?'<input type="text" data-f="name" placeholder="اسم الفاكهة (مثلاً تفاح)" value="'+esc(m.name)+'" autocomplete="off">'
-      :'<span><b>'+esc(m.disp)+'</b>'+(m.fruit?'':'<span class="u">'+descLine(m)+'</span>')+'</span>';
+      :'<span><b>'+esc(m.disp)+'</b>'+(m.fruit?'':'<span class="u">'+(m.mode==='g'?'':descLine(m))+'</span>')+'</span>';
     var q=itemQ(m);
     var rmax=Math.max(m.step>=1?20:6,Math.ceil(q*2)), sl='';
     var amount=m.mode==='g'
-      ?'<div class="mi-big"><label class="gin">الوزن <input type="text" inputmode="decimal" data-f="gr" value="'+(m.gr?fmt(m.gr):'')+'"> جم</label></div>'
+      ?'<div class="mi-big mi-g"><button type="button" class="rb" data-gq="'+i+'" data-d="1" aria-label="زوّد الوزن">+</button><div class="bigq"><input type="text" inputmode="decimal" data-f="gr" value="'+(m.gr?fmt(m.gr):'')+'" aria-label="الوزن بالجرام"><span class="un">جم</span></div><button type="button" class="rb" data-gq="'+i+'" data-d="-1" aria-label="قلّل الوزن">−</button></div>'
+       +(m.c>0&&m.w>0?'<p class="mi-gh">15 جم كارب = '+fmt(r1(pointG(m)))+' جم</p><div class="mi-chips">'+[0.5,1,2,3].map(function(k){var g=Math.round(pointG(m)*k); return '<button type="button" data-gset="'+i+':'+g+'">'+fmt(g)+'</button>'}).join('')+'</div>':'')
       :'<div class="mi-big"><button type="button" class="rb" data-q="'+i+'" data-d="1" aria-label="أكثر">+</button><div class="bigq"><input type="text" inputmode="decimal" data-f="q" value="'+qf(m.q)+'" aria-label="العدد">'
        +(m.alts&&m.alts.length?'<select class="unsel" data-unit="'+i+'" aria-label="الوحدة"><option value="0"'+(m.cur?'':' selected')+'>'+esc(m.bu)+'</option>'+m.alts.map(function(a,j){return '<option value="'+(j+1)+'"'+(m.cur===j+1?' selected':'')+'>'+esc(a.u)+'</option>'}).join('')+'</select>':'<span class="un" data-un>'+esc(ulabel(m))+'</span>')
        +'</div><button type="button" class="rb" data-q="'+i+'" data-d="-1" aria-label="أقل">−</button></div>'
        +'<input type="range" class="mi-rng" data-rng min="0" max="'+rmax+'" step="'+(m.step>=1?1:m.step)+'" value="'+Math.min(m.q,rmax)+'" aria-label="الكمية">';
     var opts='';
-    if(m.w>0)opts+='<button type="button" class="link" data-mode="'+i+'">'+(m.mode==='g'?'بالعدد':'بالجرام')+'</button>';
+    if(m.w>0)opts+='<button type="button" class="link" data-mode="'+i+'">'+(m.mode==='g'?(m.u==='حصة'||m.u==='معلقة'||m.u==='كوب'?'بال'+m.u:'بالعدد'):'بالجرام')+'</button>';
     if(m.fruit||(m.editc&&!m.u))opts+='<label>كارب الوحدة <input type="text" inputmode="decimal" data-f="c" value="'+(m.c==null?'':fmt(m.c))+'"> جم</label>';
-    if(!m.fruit&&!m.editc)opts+='<button type="button" class="link" data-editc="'+i+'">'+(m.u?'عدّل الوحدة والكارب':'غيّر الكارب')+'</button>';
+    if(!m.fruit&&!m.editc)opts+='<button type="button" class="link" data-editc="'+i+'">'+(m.u?'تعديل الكارب أو الوحدة':'غيّر الكارب')+'</button>';
     
     var ed='';
     if(m.editc&&!m.fruit&&m.u){
       ed='<div class="mi-ed" data-ed="'+i+'">'
+        +(m.mode==='g'&&m.w>0?'<p class="small">التعديل هنا على «'+esc(m.bu||m.u)+'» واحدة: وزنها '+fmt(r1(m.bw||m.w))+' جم. لتغيير الوزن بالجرام استخدم الأرقام فوق.</p>':'')
         +'<div class="two"><label>الوحدة<input type="text" data-e="u" value="'+esc(m.bu)+'" maxlength="20"></label><label>كارب الوحدة (جم)<input type="text" inputmode="decimal" data-e="c" value="'+(m.bc==null?'':fmt(m.bc))+'"></label></div>'
         +'<label class="cgmrow"><input type="checkbox" data-e="s"'+(m.step<1?' checked':'')+'><span>قابلة للتجزئة (نص، ربع…)</span></label>'
         +'<div class="pendbox" data-pendbox'+(m.pend?'':' hidden')+'><p>غيّرت وصف الوحدة. راجع كارب الوحدة وحدّد القيمة الجديدة. القيمة لم تتغيّر تلقائيًا، والصنف يُحسب «غير مؤكد» ولا يدخل في الإجمالي حتى تؤكّد.</p><button type="button" class="ghost" data-ccon="'+i+'">أكّد كارب الوحدة</button></div>'
@@ -4291,14 +4359,20 @@ function renderMeal(){ setTimeout(syncCorr,0);
         +(m.src==='ov'&&!ro?'<button type="button" class="link" data-ovreset="'+i+'">رجّع الأصلي</button>':'')
         +'<p class="small">التعديل لهذه الوجبة فقط، و«احفظ للصنف» يطبّقه على الوجبات الجديدة.</p></div>';
     }
-    return '<li class="mi" data-i="'+i+'"><div class="mi-top">'+top+'<button type="button" class="mi-x" data-rm="'+i+'" aria-label="شيل الصنف">✕</button></div>'+
+    var isOpen=(openMi===i);
+    return '<li class="mi'+(isOpen?' open':'')+'" data-i="'+i+'"><button type="button" class="mi-row" data-mopen="'+i+'" aria-label="تعديل '+esc(m.disp)+'"><span class="mr-n"><b>'+esc(m.fruit?(m.name||'فاكهة'):m.disp)+'</b><small>'+esc(miSum(m))+'</small></span><span class="mr-c">'+(m.c==null?'<em>؟</em>':'<b>'+fmt(r1(itemQ(m)*m.c))+'</b> جم')+'<small>كارب</small></span><span class="mr-ch" aria-hidden="true">‹</span></button>'
+      +'<div class="mi-body"><div class="mi-grip" aria-hidden="true"></div><div class="mi-top">'+top+'<button type="button" class="mi-x" data-rm="'+i+'" aria-label="شيل الصنف">✕</button></div>'+
       amount+'<div class="mi-sum"><span>الكارب التقريبي</span><span class="mi-t">'+totHtml(m)+'</span></div>'+
-      '<div class="mi-opts">'+opts+'</div>'+ed+'</li>';
+      '<div class="mi-opts">'+opts+'</div>'+ed+'<button type="button" class="primary mi-done" data-mclose="1">تم</button></div></li>';
   }).join('');
+  var bd=$('#mbd'); if(bd)bd.hidden=!(openMi>=0&&openMi<mealItems.length);
+  document.body.classList.toggle('mi-lock',openMi>=0&&openMi<mealItems.length);
   try{paintSaved()}catch(_){}
 }
 
 /* ====== smart search + packaged products ====== */
+var CATIC={"أكلك المعتاد": "<circle cx=\"16\" cy=\"16\" r=\"13\" fill=\"#F6E3C2\" stroke=\"#E0A458\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"16\" r=\"7\" fill=\"#fff\" stroke=\"#E0A458\" stroke-width=\"1.6\"/>", "خبز": "<path d=\"M5 16c0-6 5-10 11-10s11 4 11 10c0 2-1 3-2 3v7H7v-7c-1 0-2-1-2-3z\" fill=\"#E3A857\" stroke=\"#B9782C\" stroke-width=\"1.6\"/><path d=\"M12 10l-2 6M17 9l-2 7M22 10l-2 6\" stroke=\"#B9782C\" stroke-width=\"1.4\" stroke-linecap=\"round\"/>", "أرز ومكرونة ونشويات": "<path d=\"M4 15h24c0 7-5 12-12 12S4 22 4 15z\" fill=\"#fff\" stroke=\"#6F8FB5\" stroke-width=\"2\"/><path d=\"M8 15c0-4 3-6 8-6s8 2 8 6\" fill=\"#F4F1E6\" stroke=\"#6F8FB5\" stroke-width=\"1.6\"/><path d=\"M12 6c-1 2 1 2 0 4M20 6c-1 2 1 2 0 4\" stroke=\"#9AA9B8\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\"/>", "بقوليات": "<path d=\"M6 20c-2-6 3-13 10-13 6 0 10 4 9 9-1 6-8 10-13 9-3 0-5-2-6-5z\" fill=\"#C8644E\" stroke=\"#8F3E2D\" stroke-width=\"1.6\"/><circle cx=\"19\" cy=\"12\" r=\"1.6\" fill=\"#8F3E2D\"/>", "خضار ونشويات الخضار": "<ellipse cx=\"16\" cy=\"17\" rx=\"12\" ry=\"9\" transform=\"rotate(-20 16 17)\" fill=\"#D9B27A\" stroke=\"#A8783A\" stroke-width=\"1.6\"/><circle cx=\"12\" cy=\"15\" r=\"1.2\" fill=\"#A8783A\"/><circle cx=\"19\" cy=\"19\" r=\"1.2\" fill=\"#A8783A\"/><circle cx=\"21\" cy=\"13\" r=\"1.2\" fill=\"#A8783A\"/>", "خضار (كارب قليل)": "<path d=\"M5 26C5 12 14 5 27 5c0 13-7 22-20 22z\" fill=\"#6FBF73\" stroke=\"#3E8F4A\" stroke-width=\"1.6\"/><path d=\"M6 26L20 12\" stroke=\"#3E8F4A\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>", "فاكهة": "<path d=\"M16 9c-5-3-11 0-11 7 0 6 4 11 8 11 1.5 0 2-.6 3-.6s1.5.6 3 .6c4 0 8-5 8-11 0-7-6-10-11-7z\" fill=\"#E4574C\" stroke=\"#A8322B\" stroke-width=\"1.6\"/><path d=\"M16 9c0-3 1-5 4-6\" stroke=\"#6B4A2B\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/>", "عصائر ومشروبات": "<path d=\"M8 8h16l-2 19H10z\" fill=\"#FFB347\" stroke=\"#D9822B\" stroke-width=\"1.6\"/><path d=\"M19 8l4-5\" stroke=\"#E4574C\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "مكسرات وتسالي": "<path d=\"M16 4c6 5 9 12 6 18-2 4-6 6-6 6s-4-2-6-6c-3-6 0-13 6-18z\" fill=\"#C9935B\" stroke=\"#8C5E2E\" stroke-width=\"1.6\"/><path d=\"M16 10v13\" stroke=\"#8C5E2E\" stroke-width=\"1.3\"/>", "لبن وزبادي": "<path d=\"M10 6h12l2 6v15H8V12z\" fill=\"#fff\" stroke=\"#5B8FCB\" stroke-width=\"1.8\"/><path d=\"M8 12h16\" stroke=\"#5B8FCB\" stroke-width=\"1.8\"/><rect x=\"12\" y=\"17\" width=\"8\" height=\"6\" rx=\"2\" fill=\"#BFD8F2\"/>", "شوربة وسلطات": "<path d=\"M4 15h24c0 7-5 12-12 12S4 22 4 15z\" fill=\"#fff\" stroke=\"#3E8F4A\" stroke-width=\"2\"/><path d=\"M8 15c1-4 4-6 8-6s7 2 8 6z\" fill=\"#6FBF73\"/><circle cx=\"13\" cy=\"12\" r=\"1.6\" fill=\"#E4574C\"/><circle cx=\"19\" cy=\"13\" r=\"1.4\" fill=\"#F2C94C\"/>", "حلويات": "<path d=\"M8 17h16l-2 10H10z\" fill=\"#E7B98A\" stroke=\"#B9782C\" stroke-width=\"1.6\"/><path d=\"M7 17c0-6 4-10 9-10s9 4 9 10z\" fill=\"#F2A0B8\" stroke=\"#C86A8A\" stroke-width=\"1.6\"/><circle cx=\"16\" cy=\"6\" r=\"2\" fill=\"#E4574C\"/>", "بيتزا ومعجنات ووجبات برة": "<path d=\"M16 28L4 8c8-4 16-4 24 0z\" fill=\"#F2C94C\" stroke=\"#C99A1A\" stroke-width=\"1.6\"/><path d=\"M4 8c8-4 16-4 24 0\" stroke=\"#C9783A\" stroke-width=\"3\" fill=\"none\"/><circle cx=\"14\" cy=\"13\" r=\"2\" fill=\"#E4574C\"/><circle cx=\"19\" cy=\"16\" r=\"2\" fill=\"#E4574C\"/><circle cx=\"16\" cy=\"21\" r=\"1.6\" fill=\"#E4574C\"/>", "منتجات سوبر ماركت (للقطعة)": "<path d=\"M8 5h16l1 22H7z\" fill=\"#E4574C\" stroke=\"#A8322B\" stroke-width=\"1.6\"/><path d=\"M8 5l2 3 2-3 2 3 2-3 2 3 2-3 2 3\" stroke=\"#A8322B\" fill=\"none\" stroke-width=\"1.4\"/><circle cx=\"16\" cy=\"17\" r=\"5\" fill=\"#F2C94C\"/>", "مخبوزات العيد": "<circle cx=\"16\" cy=\"16\" r=\"12\" fill=\"#E3BC82\" stroke=\"#B9782C\" stroke-width=\"1.6\"/><circle cx=\"11\" cy=\"12\" r=\"1.6\" fill=\"#8C5E2E\"/><circle cx=\"20\" cy=\"11\" r=\"1.6\" fill=\"#8C5E2E\"/><circle cx=\"14\" cy=\"20\" r=\"1.6\" fill=\"#8C5E2E\"/><circle cx=\"21\" cy=\"19\" r=\"1.6\" fill=\"#8C5E2E\"/>", "أصنافي": "<path d=\"M16 4l3.5 8 8.5.8-6.4 5.7 1.9 8.5L16 22.4 8.5 27l1.9-8.5L4 12.8l8.5-.8z\" fill=\"#F2C94C\" stroke=\"#C99A1A\" stroke-width=\"1.6\"/>"};
+function catIcon(g){return '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">'+(CATIC[g]||CATIC['أكلك المعتاد'])+'</svg>'}
 function nrm(t){return String(t||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase()}
 (function(){
   var inp=$('#fsearch'), box=$('#fres');
@@ -4311,7 +4385,8 @@ function nrm(t){return String(t||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/
       e.meal.forEach(function(m){ var n=String((m&&m.n)||'').replace(/\s*\([^)]*جم\)\s*$/,'').trim(); if(by[n])cnt[n]=(cnt[n]||0)+1 }) });
     return Object.keys(cnt).sort(function(x,y){return cnt[y]-cnt[x]}).slice(0,8).map(function(n){return by[n]});
   }
-  function item(f){return '<li><button type="button" data-fi="'+f.i+'"><b>'+esc(f.n)+'</b><span>'+esc(foodLabel(f).slice(f.n.length+3))+'</span></button></li>'}
+  function badge(f){var o=unitOf(f); if((o.u==='حصة'||o.u==='معلقة'||o.u==='كوب')&&o.w>0&&o.c>0)return fmt(r1(15*o.w/o.c))+' جم = 15 كارب'; return fmt(r1(o.c))+' كارب / '+o.u}
+  function item(f){return '<li><button type="button" class="fit" data-fi="'+f.i+'"><span class="fn"><b>'+esc(f.n)+'</b><span>'+esc(foodLabel(f).slice(f.n.length+3))+'</span></span><em>'+esc(badge(f))+'</em></button></li>'}
   function home(){
     var h='', rf=[]; try{rf=recentFoods()}catch(_){}
     var groups=[]; DB.forEach(function(f){if(f.g&&groups.indexOf(f.g)<0)groups.push(f.g)});
@@ -4320,7 +4395,7 @@ function nrm(t){return String(t||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/
       h='<li class="fhd"><button type="button" data-grp="" class="fback">‹ رجوع</button><b>'+esc(fgrp)+'</b><small>'+L.length+' صنف</small></li>'+L.map(item).join('');
     }else{
       if(rf.length)h+='<li class="fhd"><b>الأكثر استخدامًا</b></li>'+rf.map(item).join('');
-      h+='<li class="fhd"><b>تصنيفات</b></li><li class="fchips">'+groups.map(function(g){return '<button type="button" data-grp="'+esc(g)+'">'+esc(g)+'</button>'}).join('')+'</li>';
+      h+='<li class="fhd"><b>الأقسام</b></li>'+groups.map(function(g){var n=DB.filter(function(f){return f.g===g}).length; return '<li><button type="button" class="fcr" data-grp="'+esc(g)+'"><span class="ic">'+catIcon(g)+'</span><span class="tx"><b>'+esc(g)+'</b><small>'+n+' صنف</small></span><span class="ch" aria-hidden="true">‹</span></button></li>'}).join('');
     }
     box.innerHTML=h; box.hidden=false; box.classList.add('fhome'); box.scrollTop=0;
   }
@@ -4658,10 +4733,12 @@ document.addEventListener('click',function(e){
 });
 
 /* ====== smart suggestions: last meal for this slot + most used foods ====== */
+function syncG(it){if(it.mode==='g'&&it.w>0)it.gr=Math.round(it.q*it.w); return it}
 function savedItem(m){
+  if(m&&(m.n==='نص رغيف بلدي'||m.n==='ربع رغيف بلدي')&&!m.x){m=Object.assign({},m,{q:(Number(m.q)||1)*(m.n==='نص رغيف بلدي'?0.5:0.25),n:'رغيف بلدي',u:'رغيف'})}
   if(m&&m.n==='2 بيضة'&&!m.x){m=Object.assign({},m,{n:'بيضة',q:(Number(m.q)||1)*2,u:'بيضة'})}
   var f=m.x?null:DB.filter(function(x){return x.n===m.n&&!x.fruit})[0], q=Number(m.q)||1;
-  if(f){var it=newItem(f,1); if(m.u){ if(it.u===m.u){it.q=q; return it} var ai=it.alts.map(function(a){return a.u}).indexOf(m.u); if(ai>=0){setUnit(it,ai+1); it.q=q; return it} } else if(!m.fk){it=newItem(f,q); return it}}
+  if(f){var it=newItem(f,1); if(m.u){ if(it.u===m.u){it.q=q; return syncG(it)} var ai=it.alts.map(function(a){return a.u}).indexOf(m.u); if(ai>=0){setUnit(it,ai+1); it.q=q; return syncG(it)} } else if(!m.fk){it=newItem(f,q); return it}}
   return {k:'sv'+Math.random().toString(36).slice(2,7),fk:m.n,name:m.n,disp:m.n,d:m.d||'',dunk:!m.d,drev:'',raw:'',d0:m.x===2?'':(m.d||''),pend:m.x===2,w:0,c:m.x===1?null:(Number(m.c)||0),est:false,q:q,mode:'n',gr:0,fruit:false,editc:false,u:m.u||'',step:0.5,src:'',bu:m.u||'',bc:m.x===1?null:(Number(m.c)||0),bw:0,alts:[],cur:0};
 }
 function foodSuggest(){
@@ -4705,14 +4782,25 @@ $('#presetpick').addEventListener('change',function(){
   mealItems=p[2].map(function(x){return newItem(BY[x[0]],x[1])});
   renderMeal(); updateCalc(); toast('أُضيفت الوجبة: '+p[1]);
 });
+$('#mbd').addEventListener('click',function(){openMi=-1; renderMeal(); updateCalc()});
 $('#mlist').addEventListener('click',function(ev){
   var b=ev.target.closest('button'); if(!b)return;
-  if(b.dataset.rm!==undefined){mealItems.splice(Number(b.dataset.rm),1); renderMeal(); updateCalc(); return}
+  if(b.dataset.mopen!==undefined){openMi=Number(b.dataset.mopen); renderMeal(); return}
+  if(b.dataset.mclose!==undefined){openMi=-1; renderMeal(); updateCalc(); return}
+  if(b.dataset.gset!==undefined){var gp=b.dataset.gset.split(':'), gm3=mealItems[Number(gp[0])]; if(gm3){gm3.gr=Number(gp[1]); renderMeal(); updateCalc()} return}
+  if(b.dataset.rm!==undefined){mealItems.splice(Number(b.dataset.rm),1); openMi=-1; renderMeal(); updateCalc(); return}
   if(b.dataset.q!==undefined){
     var i=Number(b.dataset.q), m=mealItems[i]; if(!m)return;
     var st=(m.step>=1||m.mode==='g')?1:m.step, dd=Number(b.dataset.d)*st;
     m.q=r4(Math.max(0,Math.round((m.q+dd)/st*1000)/1000*st));
     if(m.q<=0)mealItems.splice(i,1);
+    renderMeal(); updateCalc(); return;
+  }
+  if(b.dataset.gq!==undefined){
+    var gi=Number(b.dataset.gq), gm2=mealItems[gi]; if(!gm2)return;
+    var pg=gm2.c>0?15*gm2.w/gm2.c:gm2.w, gs=pg>=150?10:pg>=30?5:pg>=12?2:1;
+    gm2.gr=Math.max(0,Math.round(((gm2.gr||0)+Number(b.dataset.d)*gs)/gs)*gs);
+    if(gm2.gr<=0)mealItems.splice(gi,1);
     renderMeal(); updateCalc(); return;
   }
   if(b.dataset.mode!==undefined){var m2=mealItems[Number(b.dataset.mode)]; if(m2){if(m2.mode==='g'){m2.q=Math.max(m2.step||0.5,Math.round(itemQ(m2)*4)/4); m2.mode='n'}else{m2.mode='g'; m2.gr=Math.round(m2.q*m2.w)} renderMeal(); updateCalc()} return}
@@ -4722,7 +4810,7 @@ $('#mlist').addEventListener('click',function(ev){
   if(b.dataset.altx!==undefined){var pp=b.dataset.altx.split(':'), m6=mealItems[Number(pp[0])]; m6.alts.splice(Number(pp[1]),1); if(m6.cur>m6.alts.length)setUnit(m6,0); renderMeal(); updateCalc(); return}
   if(b.dataset.ccon!==undefined){var mc=mealItems[Number(b.dataset.ccon)]; if(!mc)return; if(mc.bc==null){toast('اكتب كارب الوحدة أولًا'); return} mc.pend=false; mc.d0=String(mc.d||'').trim(); mc.src='ov'; renderMeal(); updateCalc(); toast('تم تأكيد كارب الوحدة'); return}
   if(b.dataset.ovsave!==undefined){var m7=mealItems[Number(b.dataset.ovsave)]; if(!m7||role==='view')return; if(m7.pend||m7.bc==null){toast('أكّد كارب الوحدة أولًا'); return} settings.foodOv=settings.foodOv||{}; settings.foodOv[m7.fk]={u:m7.bu,c:m7.bc,w:m7.bw?r1(m7.bw):0,d:m7.d||'',s:m7.step<1?0.5:1,a:m7.alts.map(function(a){return {u:a.u,r:a.r}})}; m7.src='ov'; persistSettings(); applyOv(); rebuildFoodPick(); renderMeal(); toast('حُفظت قيمة الصنف للوجبات القادمة'); return}
-  if(b.dataset.ovreset!==undefined){var m8=mealItems[Number(b.dataset.ovreset)]; if(!m8||role==='view')return; delete (settings.foodOv||{})[m8.fk]; persistSettings(); applyOv(); rebuildFoodPick(); var f8=DB.filter(function(x){return x.n===m8.fk})[0]; if(f8){var q8=m8.q; mealItems[Number(b.dataset.ovreset)]=Object.assign(newItem(f8,1),{q:q8})} renderMeal(); updateCalc(); toast('رجع الأصلي'); return}
+  if(b.dataset.ovreset!==undefined){var m8=mealItems[Number(b.dataset.ovreset)]; if(!m8||role==='view')return; delete (settings.foodOv||{})[m8.fk]; persistSettings(); applyOv(); rebuildFoodPick(); var f8=DB.filter(function(x){return x.n===m8.fk})[0]; if(f8){var q8=m8.q; mealItems[Number(b.dataset.ovreset)]=syncG(Object.assign(newItem(f8,1),{q:q8}))} renderMeal(); updateCalc(); toast('رجع الأصلي'); return}
 });
 $('#mlist').addEventListener('input',function(ev){
   var inp=ev.target, li=inp.closest('.mi'); if(!li)return; var m=mealItems[Number(li.dataset.i)]; if(!m)return;
