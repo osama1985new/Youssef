@@ -3526,6 +3526,8 @@ function paintTam(){try{ordModes(); var _f=document.getElementById('f'); if(_f)_
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tam]'); if(!b||role==='view')return; settings=Object.assign({},settings,{tresAm:b.dataset.tam==='1'}); persistSettings(); paintTam(); try{renderTresRem()}catch(_){} toast(b.dataset.tam==='1'?'الترسيبا صباحًا — التنبيهات صباحًا':'الترسيبا مساءً — التنبيهات مساءً')});
 function tresWin(){var h=new Date().getHours(); return settings.tresAm?(h>=6&&h<22):isNight()}
 /* ترسيبا بالصبح: أول الصبح الافتراضي «قراءة» (الصايم)، وبعد تسجيلها يبقى «ترسيبا» لحد ما تتسجل، وبعدها الوجبة */
+/* أول قراءة في اليوم قبل ١١ الصبح = قراءة الصايم */
+function fastDue(){var now=new Date(), h=now.getHours(); if(h<4||h>=11)return false; var tk=lk(now); return !prep().some(function(e){return e.glucose!=null&&lk(e.d)===tk})}
 function amSeq(){
   if(!settings.tresAm)return null; var now=new Date(), h=now.getHours(); if(h<5||h>=12)return null;
   var P=prep(), tk=lk(now);
@@ -3652,7 +3654,7 @@ function setSlotOptions(){
   if(key===slotKey)return; slotKey=key; var cur=$('#slot').value;
   $('#slot').innerHTML=list.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('');
   var has=function(v){return list.some(function(x){return x[0]===v})}, ds=defaultSlot();
-  $('#slot').value=has(cur)?cur:imode==='read'?((function(){try{return amSeq()==='read'}catch(_){return false}})()&&has('fast')?'fast':'other'):has(ds)?ds:(has('dn_after')?'dn_after':list[0][0]);
+  $('#slot').value=has(cur)?cur:imode==='read'?((function(){try{return fastDue()}catch(_){return false}})()&&has('fast')?'fast':'other'):has(ds)?ds:(has('dn_after')?'dn_after':list[0][0]);
 }
 function syncCorr(){
   try{var _ph=document.querySelector('.p-ins>h3'); if(_ph){var _tn=[].filter.call(_ph.childNodes,function(n){return n.nodeType===3})[0]; if(_tn)_tn.nodeValue=(imode==='corr')?'جرعة تصحيحية':'الأنسولين'}}catch(_){}
@@ -3685,7 +3687,7 @@ function setMode(m){
   if(lastMode==='tres'&&m!=='tres'){$('#site').value=''; $('#needleT').value=''; $('#t').value=''}
   imode=m;
   keepSlot=null; if(m==='corr'||m==='nofood')$('#slot').value='other'; if(m==='tres')$('#slot').value='bed';
-  setSlotOptions(); if(m==='read'&&PREMEAL.indexOf(curSlot())>=0)$('#slot').value='other';
+  setSlotOptions(); if(m==='read'&&PREMEAL.indexOf(curSlot())>=0)$('#slot').value='other'; try{if(m==='read'&&!editingId&&fastDue()&&!slotTouched&&[].some.call($('#slot').options,function(o){return o.value==='fast'}))$('#slot').value='fast'}catch(_){}
   if(m==='corr'||m==='read'||m==='tres'){mealItems=[]; ['m1n','m1c','m2n','m2c'].forEach(function(i){$('#'+i).value=''}); renderMeal()}
   try{var tf=$('#tdf'); tf.hidden=!(imode==='tres'&&!editingId); $('#tamf').hidden=!(imode==='tres'&&role!=='view'); paintTam(); if(!tf.hidden)$('#tdt').value=toLocalInput(new Date())}catch(_){}
   try{applySnack()}catch(_){} syncInj(); renderHint(prep()); updateCalc();
