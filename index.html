@@ -2338,6 +2338,16 @@ form#f .p-food .fgrp>#catbox>summary::after{-webkit-mask-image:url("data:image/s
 
 /* ترسيبا صباحًا: من غير مربع الإضافات */
 #f.tresam[data-mode=tres] .p-extra{display:none!important}
+
+.mimp{margin:8px 0 2px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--field); color:var(--ink); font-size:13.5px}
+.mimp[hidden]{display:none}
+.mimp>b{display:block; font-size:13px; color:var(--muted); font-weight:700; margin-bottom:6px}
+.mimp ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+.mimp li{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+.mimp .idt{color:var(--muted); font-size:12.5px; min-width:52px}
+.mimp .ird b{font-size:15px}
+.mimp .idz{margin-inline-start:auto; color:var(--muted); font-size:12.5px}
+.mimp small{display:block; margin-top:8px; color:var(--muted); font-size:11.5px}
 </style>
 </head>
 <body>
@@ -2435,6 +2445,7 @@ form#f .p-food .fgrp>#catbox>summary::after{-webkit-mask-image:url("data:image/s
       </div>
       <ul class="mlist" id="mlist"></ul><div class="mbd" id="mbd" hidden></div>
       <p class="mtotal" id="mtotal"></p>
+      <div class="mimp" id="mimp" hidden></div>
       <p class="small mnote" id="mnote" hidden>القيم تقريبية، وأحجام الملاعق والأرغفة والحصص تختلف.</p>
       <div class="xtra">
       <details class="more" id="svbox" hidden>
@@ -4996,7 +5007,46 @@ function corrUnits(bg){
   return null;
 }
 function trCalcOn(){return imode==='tres'&&settings.plan>0&&!editingId&&role!=='view'}
+/* تأثير الوجبة: نفس الوجبة (تشابه الأصناف ٧٠٪ فأكتر) في تاريخك، وإيه القراءة بعدها. أرقام بس. */
+function impNames(a){return a.map(function(n){return String(n||'').replace(/\s*\([^)]*جم\)\s*$/,'').trim()}).filter(Boolean)}
+function impSim(a,b){var A={},B={},i=0,u=0; a.forEach(function(x){A[x]=1}); b.forEach(function(x){B[x]=1}); var k=Object.keys(A); k.forEach(function(x){if(B[x])i++}); u=k.length+Object.keys(B).length-i; return u?i/u:0}
+function mealImpact(cur){
+  var P=prep(), out=[];
+  P.forEach(function(e){
+    if(!Array.isArray(e.meal)||!e.meal.length||(editingId&&e.id===editingId))return;
+    var nm=impNames(e.meal.map(function(m){return m&&m.n})); if(!nm.length||impSim(cur,nm)<0.7)return;
+    var slot=e.slot||'', grp=slotGroup(slot); if(grp==='sn')return;
+    var aft=null,bef=null,dose=null;
+    if(slot.indexOf('_after')>0){
+      if(e.glucose==null)return; aft=e.glucose;
+      var bb=P.filter(function(x){return x.slot===grp+'_before'&&x.glucose!=null&&lk(x.d)===lk(e.d)&&x.d<e.d&&e.d-x.d<5*36e5}).pop();
+      if(bb){bef=bb.glucose; if(bb.apidra>0)dose=bb.apidra}
+      if(dose==null&&e.apidra>0)dose=e.apidra;
+    }else if(slot.indexOf('_before')>0){
+      var af=P.filter(function(x){return x.slot===grp+'_after'&&x.glucose!=null&&x.d>e.d&&x.d-e.d>=1.5*36e5&&x.d-e.d<=3.5*36e5})[0];
+      if(!af)return;
+      if(Array.isArray(af.meal)&&af.meal.length&&impSim(cur,impNames(af.meal.map(function(m){return m&&m.n})))>=0.7)return;
+      aft=af.glucose; bef=e.glucose; if(e.apidra>0)dose=e.apidra;
+    }else return;
+    out.push({d:e.d,bef:bef,aft:aft,dose:dose});
+  });
+  out.sort(function(a,b){return b.d-a.d}); return out;
+}
+function paintImp(){
+  var el=$('#mimp'); if(!el)return;
+  try{
+    var cur=impNames(allMeal().filter(function(m){return (m.name&&m.name.trim())||m.fruit}).map(function(m){return m.fruit?('فاكهة'+(m.name.trim()?': '+m.name.trim():'')):m.name.trim()}));
+    if(imode!=='meal'||!cur.length){el.hidden=true; el.innerHTML=''; return}
+    var S=mealImpact(cur); if(S.length<2){el.hidden=true; el.innerHTML=''; return}
+    S=S.slice(0,3);
+    el.innerHTML='<b>'+(S.length===2?'آخر مرتين':'آخر '+S.length+' مرات')+' من الوجبة دي</b><ul>'+S.map(function(x){
+      var dt=x.d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'});
+      return '<li><span class="idt">'+esc(dt)+'</span><span class="ird">'+(x.bef!=null?'قبلها <b>'+fmt(x.bef)+'</b> ← ':'')+'بعدها <b>'+fmt(x.aft)+'</b></span>'+(x.dose!=null?'<span class="idz">جرعة '+fmt(x.dose)+'</span>':'')+'</li>'}).join('')+'</ul><small>أرقام من تسجيلاتك، وممكن تتأثر بالرياضة أو جرعة تصحيح.</small>';
+    el.hidden=false;
+  }catch(_){el.hidden=true}
+}
 function paintTotal(){
+  try{paintImp()}catch(_){}
   var items=allMeal(), carbs=mealCarbs(items), ui=unkItems(items), has=items.length>0;
   $('#mtotal').innerHTML=!has?'':ui.length?'كارب الوجبة (غير مكتمل) <b>'+fmt(r1(carbs))+'+ جم</b><span class="small warnx">يوجد '+ui.length+' صنف كارب غير معروف أو غير مؤكد: '+esc(ui.map(function(m){return m.disp||m.name}).join('، '))+'. هذا الرقم ناقص ولا يُستخدم في حساب الجرعة.</span>':'كارب الوجبة <b>'+fmt(r1(carbs))+' جم</b>';
 }
