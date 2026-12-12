@@ -494,7 +494,7 @@ async function runCron(host, force) {
   /* 2 hours after an Apidra dose: remind to check sugar (unless a reading was logged after the dose) */
   if (!settings.cgm) recentAll.filter(e => e.apidra > 0).forEach(e => {
     const t = Date.parse(e.ts), dt = now - t;
-    if (dt >= 2 * 3600e3 && dt < 4 * 3600e3 && !RR.some(r => Date.parse(r.ts) >= t + 30 * 60e3))
+    if (dt >= 2 * 3600e3 && dt < 4 * 3600e3 && !RR.some(r => Date.parse(r.ts) >= t + 30 * 60e3 || (/_after$/.test(String(r.slot || '')) && Date.parse(r.ts) >= t)))
       due.push(['apd:' + t, 'قراءة بعد الأكل', 'مرّت ساعتان على أبيدرا ' + (Number.isInteger(e.apidra) ? e.apidra : String(e.apidra))]);
   });
   const SP = (Array.isArray(settings.supps) && settings.supps.length) ? settings.supps : [{ k: 'omega', n: 'الأوميجا', g: 'bf' }, { k: 'milga', n: 'ميلجا أدفانس', g: 'bf' }, { k: 'calmag', n: 'الكال ماج', g: 'ln' }, { k: 'd3', n: 'فيتامين D3', g: 'ln' }];
