@@ -2300,6 +2300,15 @@ li.mi.open:has([data-edone]) .mi-done{display:none!important}
 .mi-rx{position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); width:40px; height:40px; border:0; border-radius:10px; background:transparent; color:var(--muted); font-size:18px; cursor:pointer}
 .mi-rx:active{background:var(--line)}
 li.mi.open>.mi-rx{display:none}
+
+.fcats{margin:10px 0 4px}
+.fcats .fch{font-size:13px; font-weight:700; color:var(--muted); margin:0 2px 8px}
+.fcats .fcg{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.fcats .fct{display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:10px 12px; border:1.5px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; text-align:start; cursor:pointer; min-height:92px}
+.fcats .fct:active{background:var(--field)}
+.fcats .fct .ic{width:38px; height:38px; border-radius:11px; display:grid; place-items:center; background:var(--field); margin-bottom:4px}
+.fcats .fct b{font-size:14.5px; font-weight:700; line-height:1.3}
+.fcats .fct small{font-size:12px; color:var(--muted)}
 </style>
 </head>
 <body>
@@ -2360,6 +2369,7 @@ li.mi.open>.mi-rx{display:none}
       <div class="fpick">
       <div class="field fsw"><label for="fsearch" class="sr">ابحث عن صنف</label><svg class="fsi" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fsearch" type="search" autocomplete="off" placeholder="ابحث عن اسم الصنف…" aria-label="ابحث عن صنف"><ul class="fres" id="fres" hidden></ul></div>
       <div class="fsug" id="fsug" hidden style="display:none!important"></div>
+      <div class="fcats" id="fcats" aria-label="أقسام الأصناف"></div>
       <div class="fgrp">
       <div class="field"><label for="presetpick"><b>وجبة جاهزة</b><small>اختيار من الوجبات المحفوظة</small></label><select id="presetpick"></select></div>
       <details class="more" id="newbox">
@@ -4406,15 +4416,20 @@ function nrm(t){return String(t||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/
   }
   function badge(f){var o=unitOf(f); if((o.u==='حصة'||o.u==='معلقة'||o.u==='كوب')&&o.w>0&&o.c>0)return fmt(r1(15*o.w/o.c))+' جم = 15 كارب'; return fmt(r1(o.c))+' كارب / '+o.u}
   function item(f){return '<li><button type="button" class="fit" data-fi="'+f.i+'"><span class="fn"><b>'+esc(f.n)+'</b><span>'+esc(foodLabel(f).slice(f.n.length+3))+'</span></span><em>'+esc(badge(f))+'</em></button></li>'}
+  function skipG(g){return g==='أصنافي'||g==='أكلك المعتاد'}
+  function renderCats(){
+    var el=$('#fcats'); if(!el)return;
+    var groups=[]; DB.forEach(function(f){if(f.g&&!skipG(f.g)&&groups.indexOf(f.g)<0)groups.push(f.g)});
+    el.innerHTML='<div class="fch">الأقسام</div><div class="fcg">'+groups.map(function(g){var n=DB.filter(function(f){return f.g===g}).length; return '<button type="button" class="fct" data-cat="'+esc(g)+'"><span class="ic">'+catIcon(g)+'</span><b>'+esc(g)+'</b><small>'+n+' صنف</small></button>'}).join('')+'</div>';
+  }
   function home(){
     var h='', rf=[]; try{rf=recentFoods()}catch(_){}
-    var groups=[]; DB.forEach(function(f){if(f.g&&f.g!=='أصنافي'&&f.g!=='أكلك المعتاد'&&groups.indexOf(f.g)<0)groups.push(f.g)});
     if(fgrp){
       var L=DB.filter(function(f){return f.g===fgrp});
       h='<li class="fhd"><button type="button" data-grp="" class="fback">‹ رجوع</button><b>'+esc(fgrp)+'</b><small>'+L.length+' صنف</small></li>'+L.map(item).join('');
     }else{
-      if(rf.length)h+='<li class="fhd"><b>الأكثر استخدامًا</b></li>'+rf.map(item).join('');
-      h+='<li class="fhd"><b>الأقسام</b></li>'+groups.map(function(g){var n=DB.filter(function(f){return f.g===g}).length; return '<li><button type="button" class="fcr" data-grp="'+esc(g)+'"><span class="ic">'+catIcon(g)+'</span><span class="tx"><b>'+esc(g)+'</b><small>'+n+' صنف</small></span><span class="ch" aria-hidden="true">‹</span></button></li>'}).join('');
+      if(!rf.length){box.hidden=true; box.innerHTML=''; box.classList.remove('fhome'); return}
+      h='<li class="fhd"><b>الأكثر استخدامًا</b></li>'+rf.map(item).join('');
     }
     box.innerHTML=h; box.hidden=false; box.classList.add('fhome'); box.scrollTop=0;
   }
@@ -4428,6 +4443,8 @@ function nrm(t){return String(t||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/
     box.innerHTML=hits.length?hits.map(function(f){return '<li><button type="button" data-fi="'+f.i+'"><b>'+esc(f.n)+'</b><span>'+esc(foodLabel(f).slice(f.n.length+3))+'</span></button></li>'}).join(''):'<li class="none">لا يوجد في القائمة.</li>';
     box.hidden=false;
   }
+  renderCats();
+  var fc=$('#fcats'); if(fc)fc.addEventListener('click',function(e){var t=e.target.closest('button[data-cat]'); if(!t)return; fgrp=t.dataset.cat; home(); try{box.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(_){}});
   inp.addEventListener('input',show);
   inp.addEventListener('focus',function(){if(!nrm(inp.value))show()});
   box.addEventListener('click',function(e){var g=e.target.closest('button[data-grp]'); if(!g)return; e.stopPropagation(); fgrp=g.dataset.grp; home()});
