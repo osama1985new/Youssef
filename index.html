@@ -3418,7 +3418,7 @@ document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener
 (function(){var g=$('#gearbtn'),prev='add'; if(g)g.addEventListener('click',function(){ if(tab==='set'){go(prev&&prev!=='set'?(role==='view'&&prev==='add'?'log':prev):(role==='view'?'log':'add'))} else {prev=tab; go('set')} })})();
 
 /* ---------- static UI ---------- */
-function defaultSlot(){var h=new Date().getHours(), b=h<11?'bf_before':h<16?'ln_before':h<21?'dn_before':'bed';
+function defaultSlot(){var h=new Date().getHours(), b=h<4?'bed':h<11?'bf_before':h<13?'bf_after':h<16?'ln_before':h<18?'ln_after':h<21?'dn_before':'dn_after';
   /* بعد ما تتسجل «قبل الوجبة» النهارده، الافتراضي يبقى «بعد الوجبة» */
   try{var nx={bf_before:'bf_after',ln_before:'ln_after',dn_before:'dn_after'}[b]; if(nx&&typeof entries!=='undefined'){var tk=lk(new Date()), got=function(sl){return entries.some(function(e){return e&&e.slot===sl&&e.ts&&lk(new Date(e.ts))===tk})}; if(got(b)&&!got(nx))return nx}}catch(_){}
   return b}
@@ -3535,7 +3535,7 @@ function amSeq(){
   if(!P.some(function(e){return e.tresiba>0&&now-e.d.getTime()<18*36e5}))return 'tres';
   return null;
 }
-function defMode(){var _a=null; try{_a=amSeq()}catch(_){} if(_a)return _a; return (isNight()&&!settings.tresAm)?(tresToday().length?'read':'tres'):(defaultSlot()==='bed'?'read':'meal')}
+function defMode(){var _a=null; try{_a=amSeq()}catch(_){} if(_a)return _a; var _n=new Date(), _hh=_n.getHours()+_n.getMinutes()/60; return ((_hh>=22.5||_hh<4)&&!settings.tresAm)?(tresToday().length?'read':'tres'):(defaultSlot()==='bed'?'read':'meal')}
 function updateModeButtons(){
   var tb=document.querySelector('#modebar [data-mode=tres]'), sb=document.querySelector('#modebar [data-mode=nofood]');
   if(tb)tb.hidden=false;
@@ -3654,7 +3654,7 @@ function setSlotOptions(){
   if(key===slotKey)return; slotKey=key; var cur=$('#slot').value;
   $('#slot').innerHTML=list.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('');
   var has=function(v){return list.some(function(x){return x[0]===v})}, ds=defaultSlot();
-  $('#slot').value=has(cur)?cur:imode==='read'?((function(){try{return fastDue()}catch(_){return false}})()&&has('fast')?'fast':'other'):has(ds)?ds:(has('dn_after')?'dn_after':list[0][0]);
+  $('#slot').value=has(cur)?cur:imode==='read'?((function(){try{return fastDue()}catch(_){return false}})()&&has('fast')?'fast':((function(){var n=new Date(),q=n.getHours()+n.getMinutes()/60; return q>=22.5||q<4})()&&has('bed')?'bed':'other')):has(ds)?ds:(has('dn_after')?'dn_after':list[0][0]);
 }
 function syncCorr(){
   try{var _ph=document.querySelector('.p-ins>h3'); if(_ph){var _tn=[].filter.call(_ph.childNodes,function(n){return n.nodeType===3})[0]; if(_tn)_tn.nodeValue=(imode==='corr')?'جرعة تصحيحية':'الأنسولين'}}catch(_){}
