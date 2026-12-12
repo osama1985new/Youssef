@@ -3509,7 +3509,13 @@ function snd(kind){
   ['touchstart','touchend','pointerdown','click'].forEach(function(ev){document.removeEventListener(ev,warm,true)})}
   ['touchstart','touchend','pointerdown','click'].forEach(function(ev){document.addEventListener(ev,warm,{capture:true,passive:true})})})();
 function isNight(){var h=new Date().getHours(); return h>=22||h<4}
-function paintTam(){[].forEach.call(document.querySelectorAll('[data-tam]'),function(b){b.setAttribute('aria-pressed',(b.dataset.tam==='1')===!!settings.tresAm?'true':'false')})}
+/* ترتيب أزرار التسجيل حسب ترسيبا: صبح = قراءة الصايم ثم ترسيبا ثم الوجبات ... / ليل = ترسيبا آخر زر */
+function ordModes(){
+  var am=!!settings.tresAm, ord=am?{read:1,tres:2,meal:3,nofood:4,corr:5}:{read:1,meal:2,nofood:3,corr:4,tres:5};
+  [].forEach.call(document.querySelectorAll('#modebar button[data-mode]'),function(b){var o=ord[b.dataset.mode]; if(o)b.style.order=o});
+}
+function paintTam(){try{ordModes()}catch(_){}
+  [].forEach.call(document.querySelectorAll('[data-tam]'),function(b){b.setAttribute('aria-pressed',(b.dataset.tam==='1')===!!settings.tresAm?'true':'false')})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tam]'); if(!b||role==='view')return; settings=Object.assign({},settings,{tresAm:b.dataset.tam==='1'}); persistSettings(); paintTam(); try{renderTresRem()}catch(_){} toast(b.dataset.tam==='1'?'الترسيبا صباحًا — التنبيهات صباحًا':'الترسيبا مساءً — التنبيهات مساءً')});
 function tresWin(){var h=new Date().getHours(); return settings.tresAm?(h>=6&&h<22):isNight()}
 function defMode(){return (isNight()&&!settings.tresAm)?(tresToday().length?'read':'tres'):(defaultSlot()==='bed'?'read':'meal')}
