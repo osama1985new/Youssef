@@ -2348,6 +2348,17 @@ form#f .p-food .fgrp>#catbox>summary::after{-webkit-mask-image:url("data:image/s
 .mimp .ird b{font-size:15px}
 .mimp .idz{margin-inline-start:auto; color:var(--muted); font-size:12.5px}
 .mimp small{display:block; margin-top:8px; color:var(--muted); font-size:11.5px}
+
+.mi-ed .two{gap:10px; align-items:end}
+.mi-ed label{font-size:13px; font-weight:600; color:var(--muted)}
+.mi-ed label input[type=text]{margin-top:6px}
+.mi-ed .edsw{display:flex; align-items:center; gap:10px; height:52px; padding:0 12px; border:1.5px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); font-weight:600; margin:0}
+.mi-ed .edsw span{font-size:13.5px; line-height:1.3}
+#nwmore .two{gap:10px}
+#nwmore .cgmrow{display:flex; align-items:center; gap:10px; padding:10px 12px; border:1.5px solid var(--line); border-radius:14px; background:var(--surface); font-weight:600}
+.mi-ed .edsw span{font-size:12.5px; white-space:nowrap}
+.mi-ed .edsw{padding:0 10px; gap:8px}
+#nwmore .cgmrow{padding:8px 12px}
 </style>
 </head>
 <body>
@@ -2421,16 +2432,14 @@ form#f .p-food .fgrp>#catbox>summary::after{-webkit-mask-image:url("data:image/s
           <datalist id="nwlist"></datalist>
           <div class="nwsug" id="nwsug" hidden></div>
           <div class="nwseg" id="nwseg" role="group" aria-label="طريقة الإدخال"><button type="button" data-nm="a" aria-pressed="true">كارب الصنف</button><button type="button" data-nm="b" aria-pressed="false">من الملصق</button></div>
-          <div class="nwf" id="nwA"><label for="nwc">الكارب (جم)</label><input id="nwc" type="text" inputmode="decimal" placeholder="مثلاً 18" autocomplete="off"></div>
+          <div class="nwf" id="nwA"><label for="nwc">كارب الوحدة الواحدة (جم)</label><input id="nwc" type="text" inputmode="decimal" placeholder="مثلاً 18" autocomplete="off"></div>
           <div class="nwf" id="nwB" hidden>
             <div class="two cen"><div class="field"><label for="nwc100">كارب لكل 100 جم</label><input id="nwc100" type="text" inputmode="decimal" placeholder="من الملصق" autocomplete="off"></div>
             <div class="field"><label for="nwg">الكمية (جم)</label><input id="nwg" type="text" inputmode="decimal" placeholder="مثلاً 40" autocomplete="off"></div></div>
           </div>
-          <details class="mi-more" id="nwmore"><summary>وحدة وتجزئة ووزن ووصف</summary><div class="mmb">
+          <details class="mi-more" id="nwmore"><summary>الوحدة والوزن والتجزئة</summary><div class="mmb">
             <div class="two"><label>الوحدة<input id="nwu" type="text" maxlength="20" placeholder="حصة"></label><label>وزن الوحدة (جم)<input id="nww" type="text" inputmode="decimal" placeholder="اختياري"></label></div>
             <label class="cgmrow"><input type="checkbox" id="nwsp" checked><span>قابلة للتجزئة (نص، ربع…)</span></label>
-            <div class="two"><label>وحدة بديلة<input id="nwau" type="text" maxlength="20" placeholder="مثلاً: نص رغيف"></label><label>تساوي كم وحدة<input id="nwar" type="text" inputmode="decimal" placeholder="مثلاً 2"></label></div>
-            <label>وصف الوحدة<input id="nwd" type="text" maxlength="40" placeholder="مثلاً: ممسوحة"></label>
           </div></details>
           <p class="nwr" id="nwr" aria-live="polite"></p>
           <button type="button" class="primary nwadd" id="nwadd">إضافة</button>
@@ -3430,8 +3439,10 @@ document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener
 
 /* ---------- static UI ---------- */
 function defaultSlot(){var h=new Date().getHours(), b=h<4?'bed':h<11?'bf_before':h<13?'bf_after':h<16?'ln_before':h<18?'ln_after':h<21?'dn_before':'dn_after';
-  /* بعد ما تتسجل «قبل الوجبة» النهارده، الافتراضي يبقى «بعد الوجبة» */
-  try{var nx={bf_before:'bf_after',ln_before:'ln_after',dn_before:'dn_after'}[b]; if(nx&&typeof entries!=='undefined'){var tk=lk(new Date()), got=function(sl){return entries.some(function(e){return e&&e.slot===sl&&e.ts&&lk(new Date(e.ts))===tk})}; if(got(b)&&!got(nx))return nx}}catch(_){}
+  /* لو القراءة دي اتسجلت النهارده، الافتراضي ينقل للي بعدها: قبل ← بعد ← قبل الوجبة اللي بعدها */
+  try{var ORD=['bf_before','bf_after','ln_before','ln_after','dn_before','dn_after'], ix=ORD.indexOf(b);
+    if(ix>=0&&typeof entries!=='undefined'){var tk=lk(new Date()), got=function(sl){return entries.some(function(e){return e&&e.slot===sl&&e.ts&&lk(new Date(e.ts))===tk})};
+      while(ix<ORD.length-1&&got(ORD[ix]))ix++; return ORD[ix]}}catch(_){}
   return b}
 $('#slot').innerHTML=SLOTS.map(function(s){return '<option value="'+s[0]+'">'+s[1]+'</option>'}).join('');
 $('#slot').value=defaultSlot();
@@ -3736,7 +3747,7 @@ function slotLink(){
   var k=SLOT_FIX[sl], v=k?settings[k]:null;
   if(imode==='meal'&&v>0&&role!=='view'&&a.value===''&&!isSnack()&&!settings.carbMode){a.value=String(v); autoA=a.value}
   autoSup.forEach(function(x){var b=document.querySelector('#supp .chip[data-supp="'+x+'"]'); if(b&&!b.disabled)b.setAttribute('aria-pressed','false')}); autoSup=[];
-  (SLOT_SUPP[sl]||[]).forEach(function(x){var b=document.querySelector('#supp .chip[data-supp="'+x+'"]'); if(b&&!b.disabled&&b.getAttribute('aria-pressed')!=='true'){b.setAttribute('aria-pressed','true'); autoSup.push(x)}});
+  /* المكملات مش بتتعلّم لوحدها: تتعلّم لما تدوس عليها، أو لو اتسجلت النهارده */
 }
 function syncInj(){try{slotLink()}catch(_){} try{renderModeHint()}catch(_){} updateAplan(); syncCorr(); var on=num($('#a').value)>0||num($('#t').value)>0; $('#injrow').hidden=!on; $('#needleAwrap').hidden=!(num($('#a').value)>0); $('#needleTwrap').hidden=!(num($('#t').value)>0); if(num($('#t').value)>0&&!$('#ttime').value){var dv=$('#dt').value; $('#ttime').value=dv?dv.slice(11,16):''} if(!on)$('#injhint').hidden=true; else injHint()}
 $('#needle').addEventListener('change',function(){injHint()}); $('#needleT').addEventListener('change',function(){injHint()}); $('#site').addEventListener('change',function(){injHint()});
@@ -3868,7 +3879,7 @@ function careGlu(E){
 var careViewLoaded=false;
 function careViewLoad(){ if(careViewLoaded||role!=='view')return; careViewLoaded=true; try{var v=JSON.parse(localStorage.getItem('ysg-care-v1')||'null'); if(v){settings.careSeen=v.s||[]; settings.careDis=v.d||{}}}catch(_){} }
 /* a dismissed alert stays dismissed (any later day); only ketone-safety alerts are re-shown the next day. Numbers in the text are ignored so "12 days left" and "11 days left" count as the same alert; glucose alerts stay exact. */
-function careSafe(t){return t.indexOf('تحليل كيتون')>-1||t.indexOf('آخر نتيجة كيتون')>-1}
+function careSafe(t){return t.indexOf('تحليل كيتون')>-1||t.indexOf('آخر نتيجة كيتون')>-1||/خلصت|انتهى|انتهت|شبه منتهٍ/.test(t)}
 function careKey(t){return (careSafe(t)||/^سكر /.test(t))?t:t.replace(/[0-9٠-٩]+/g,'#')}
 function careVisible(n){careViewLoad();var tk=lk(new Date()), D=settings.careDis||{}; return (n||[]).filter(function(t){return careSafe(t)?D[t]!==tk:!(D[careKey(t)]||D[t])})}
 /* notifications that reached the phone are pulled into the app and removed from the tray, so the bell and the icon show the same number */
@@ -4436,17 +4447,10 @@ function renderMeal(){ setTimeout(syncCorr,0);
       ed='<div class="mi-ed" data-ed="'+i+'">'
         +(m.mode==='g'&&m.w>0?'<p class="small">التعديل هنا على «'+esc(m.bu||m.u)+'» واحدة: وزنها '+fmt(r1(m.bw||m.w))+' جم. لتغيير الوزن بالجرام استخدم الأرقام فوق.</p>':'')
         +'<div class="two"><label>الوحدة<input type="text" data-e="u" value="'+esc(m.bu)+'" maxlength="20"></label><label>كارب الوحدة (جم)<input type="text" inputmode="decimal" data-e="c" value="'+(m.bc==null?'':fmt(m.bc))+'"></label></div>'
-        +'<label class="cgmrow"><input type="checkbox" data-e="s"'+(m.step<1?' checked':'')+'><span>قابلة للتجزئة (نص، ربع…)</span></label>'
+        +'<div class="two"><label>وزن الوحدة (جم)<input type="text" inputmode="decimal" data-e="w" value="'+(m.bw?fmt(r1(m.bw)):'')+'" placeholder="اختياري"></label><label class="cgmrow edsw"><input type="checkbox" data-e="s"'+(m.step<1?' checked':'')+'><span>قابلة للتجزئة (نص، ربع…)</span></label></div>'
         +'<div class="pendbox" data-pendbox'+(m.pend?'':' hidden')+'><p>غيّرت وصف الوحدة. راجع كارب الوحدة وحدّد القيمة الجديدة. القيمة لم تتغيّر تلقائيًا، والصنف يُحسب «غير مؤكد» ولا يدخل في الإجمالي حتى تؤكّد.</p><button type="button" class="ghost" data-ccon="'+i+'">أكّد كارب الوحدة</button></div>'
-        +'<details class="mi-more"'+((edOpen||m.pend||m.alts.length)?' open':'')+'><summary>وحدة بديلة ووزن ووصف</summary>'
-        +'<div class="mmb">'
-        +(m.alts.length?'<div class="alts">'+m.alts.map(function(a,j){return '<span class="chip">'+esc(a.u)+' = '+fmt(a.r)+' '+esc(m.bu)+' <button type="button" class="link" data-altx="'+i+':'+j+'" aria-label="حذف">✕</button></span>'}).join('')+'</div>':'')
-        +'<div class="two"><label>وحدة بديلة<input type="text" data-e="au" maxlength="20" placeholder="مثلاً: نص رغيف"></label><label>تساوي كم وحدة أساسية<input type="text" inputmode="decimal" data-e="ar" placeholder="مثلاً 2"></label></div>'
-        +'<button type="button" class="ghost sm" data-altadd="'+i+'">+ أضف الوحدة البديلة</button>'
-        +'<div class="two"><label>وزن الوحدة (جم)<input type="text" inputmode="decimal" data-e="w" value="'+(m.bw?fmt(r1(m.bw)):'')+'" placeholder="اختياري"></label><label>وصف الوحدة<input type="text" data-e="d" value="'+esc(m.d||'')+'" maxlength="40" placeholder="مثلاً: ممسوحة"></label></div>'
         +(m.raw?'<p class="small">نص الجدول الأصلي: '+esc(m.raw)+'</p>':'')
         +(srcTxt(m)?'<p class="small">المصدر: '+esc(srcTxt(m))+'</p>':'')
-        +'</div></details>'
         +'<div class="mi-eb">'+(ro?'':'<button type="button" class="ghost" data-ovsave="'+i+'">احفظ للصنف</button>')+'<button type="button" class="primary" data-edone="'+i+'">تم</button></div>'
         +(m.src==='ov'&&!ro?'<button type="button" class="link" data-ovreset="'+i+'">رجّع الأصلي</button>':'')
         +'<p class="small">التعديل لهذه الوجبة فقط، و«احفظ للصنف» يطبّقه على الوجبات الجديدة.</p></div>';
@@ -4475,7 +4479,7 @@ function nrm(t){return String(t||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/
     DB.forEach(function(f){by[f.n]=f});
     (entries||[]).forEach(function(e){ if(!e||!Array.isArray(e.meal)||Date.parse(e.ts)<lim)return;
       e.meal.forEach(function(m){ var n=String((m&&m.n)||'').replace(/\s*\([^)]*جم\)\s*$/,'').trim(); if(by[n])cnt[n]=(cnt[n]||0)+1 }) });
-    return Object.keys(cnt).sort(function(x,y){return cnt[y]-cnt[x]}).slice(0,8).map(function(n){return by[n]});
+    return Object.keys(cnt).sort(function(x,y){return cnt[y]-cnt[x]}).slice(0,5).map(function(n){return by[n]});
   }
   function badge(f){var o=unitOf(f); if((o.u==='حصة'||o.u==='معلقة'||o.u==='كوب')&&o.w>0&&o.c>0)return fmt(r1(15*o.w/o.c))+' جم = 15 كارب'; return fmt(r1(o.c))+' كارب / '+o.u}
   function item(f){return '<li><button type="button" class="fit" data-fi="'+f.i+'"><span class="fn"><b>'+esc(f.n)+'</b><span>'+esc(foodLabel(f).slice(f.n.length+3))+'</span></span><em>'+esc(badge(f))+'</em></button></li>'}
@@ -4560,7 +4564,7 @@ $('#nwadd').addEventListener('click',function(){
   if(nwMode==='a'){
     var raw=$('#nwc').value.trim(), c=raw===''?null:num(raw);
     if(raw!==''&&(isNaN(c)||c<0)){toast('اكتب الكارب رقمًا'); $('#nwc').focus(); return}
-    var xu=($('#nwu').value.trim()||'حصة').slice(0,20), xw=num($('#nww').value), xs=$('#nwsp').checked?0.5:1, xd=$('#nwd').value.trim().slice(0,40), xau=$('#nwau').value.trim().slice(0,20), xar=num($('#nwar').value), xa=(xau&&xar>0)?[{u:xau,r:xar}]:[];
+    var xu=($('#nwu').value.trim()||'حصة').slice(0,20), xw=num($('#nww').value), xs=$('#nwsp').checked?0.5:1, xd='', xa=[];
     if(xw==null||isNaN(xw)||xw<0)xw=0;
     var f={k:'nw'+Date.now(),n:n.slice(0,40),d:'',c:c==null?0:c,w:xw,un:{u:xu,s:xs,d:xd,a:xa}};
     item=newItem(f,1); if(c==null){item.c=null; item.bc=null}
@@ -4573,7 +4577,7 @@ $('#nwadd').addEventListener('click',function(){
     mealItems.push({k:'pk'+Date.now(),name:n,disp:n,d:'لكل 100 جم (من الملصق)',w:100,c:c1,est:false,q:g/100,mode:'g',gr:g,fruit:false,editc:false});
     if(save){settings.myFoods=(settings.myFoods||[]).filter(function(m){return m.n!==n}); settings.myFoods.push({n:n.slice(0,40),c:c1}); settings.myFoods=settings.myFoods.slice(-60); persistSettings(); addMyFoodsToDb(); rebuildFoodPick()}
   }
-  ['nwn','nwc','nwc100','nwg','nwu','nww','nwd','nwau','nwar'].forEach(function(i){$('#'+i).value=''}); $('#nwsp').checked=true; nwPaint();
+  ['nwn','nwc','nwc100','nwg','nwu','nww'].forEach(function(i){$('#'+i).value=''}); $('#nwsp').checked=true; nwPaint();
   $('#newbox').open=false; renderMeal(); updateCalc(); toast('أُضيف '+n+(save?' إلى قائمة الأصناف':'')); nwMine();
 });
 nwPaint();
