@@ -4408,7 +4408,7 @@ function nrm(t){return String(t||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/
   function item(f){return '<li><button type="button" class="fit" data-fi="'+f.i+'"><span class="fn"><b>'+esc(f.n)+'</b><span>'+esc(foodLabel(f).slice(f.n.length+3))+'</span></span><em>'+esc(badge(f))+'</em></button></li>'}
   function home(){
     var h='', rf=[]; try{rf=recentFoods()}catch(_){}
-    var groups=[]; DB.forEach(function(f){if(f.g&&groups.indexOf(f.g)<0)groups.push(f.g)});
+    var groups=[]; DB.forEach(function(f){if(f.g&&f.g!=='أصنافي'&&f.g!=='أكلك المعتاد'&&groups.indexOf(f.g)<0)groups.push(f.g)});
     if(fgrp){
       var L=DB.filter(function(f){return f.g===fgrp});
       h='<li class="fhd"><button type="button" data-grp="" class="fback">‹ رجوع</button><b>'+esc(fgrp)+'</b><small>'+L.length+' صنف</small></li>'+L.map(item).join('');
