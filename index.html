@@ -2335,6 +2335,9 @@ form#f .p-food .fgrp>#catbox>summary::after{-webkit-mask-image:url("data:image/s
 .fcats .fct .ic{width:32px!important; height:32px!important; border-radius:9px!important}
 .fcats .fct .ic svg{width:22px; height:22px}
 .fcats .fct b{font-size:14.5px!important; line-height:1.25}
+
+/* ترسيبا صباحًا: من غير مربع الإضافات */
+#f.tresam[data-mode=tres] .p-extra{display:none!important}
 </style>
 </head>
 <body>
@@ -3518,7 +3521,7 @@ function ordModes(){
   var am=!!settings.tresAm, ord=am?{read:1,tres:2,meal:3,nofood:4,corr:5}:{read:1,meal:2,nofood:3,corr:4,tres:5};
   [].forEach.call(document.querySelectorAll('#modebar button[data-mode]'),function(b){var o=ord[b.dataset.mode]; if(o)b.style.order=o});
 }
-function paintTam(){try{ordModes()}catch(_){}
+function paintTam(){try{ordModes(); var _f=document.getElementById('f'); if(_f)_f.classList.toggle('tresam',!!settings.tresAm)}catch(_){}
   [].forEach.call(document.querySelectorAll('[data-tam]'),function(b){b.setAttribute('aria-pressed',(b.dataset.tam==='1')===!!settings.tresAm?'true':'false')})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tam]'); if(!b||role==='view')return; settings=Object.assign({},settings,{tresAm:b.dataset.tam==='1'}); persistSettings(); paintTam(); try{renderTresRem()}catch(_){} toast(b.dataset.tam==='1'?'الترسيبا صباحًا — التنبيهات صباحًا':'الترسيبا مساءً — التنبيهات مساءً')});
 function tresWin(){var h=new Date().getHours(); return settings.tresAm?(h>=6&&h<22):isNight()}
