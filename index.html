@@ -2295,6 +2295,11 @@ li.mi.open:has([data-edone]) .mi-done{display:none!important}
 .mi-chips button.on{background:var(--accent); color:#fff; border-color:transparent}
 .mi-wt{display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px; font-size:14px; color:var(--muted)}
 .mi-wt input{width:96px; min-height:46px; text-align:center; font-size:19px; font-weight:700}
+#mlist>li.mi{position:relative}
+#mlist>li.mi:not(.open)>.mi-row{padding-inline-end:54px}
+.mi-rx{position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); width:40px; height:40px; border:0; border-radius:10px; background:transparent; color:var(--muted); font-size:18px; cursor:pointer}
+.mi-rx:active{background:var(--line)}
+li.mi.open>.mi-rx{display:none}
 </style>
 </head>
 <body>
@@ -4374,7 +4379,7 @@ function renderMeal(){ setTimeout(syncCorr,0);
         +'<p class="small">التعديل لهذه الوجبة فقط، و«احفظ للصنف» يطبّقه على الوجبات الجديدة.</p></div>';
     }
     var isOpen=(openMi===i);
-    return '<li class="mi'+(isOpen?' open':'')+'" data-i="'+i+'"><button type="button" class="mi-row" data-mopen="'+i+'" aria-label="تعديل '+esc(m.disp)+'"><span class="mr-n"><b>'+esc(m.fruit?(m.name||'فاكهة'):m.disp)+'</b><small>'+esc(miSum(m))+'</small></span><span class="mr-c">'+(m.c==null?'<em>؟</em>':'<b>'+fmt(r1(itemQ(m)*m.c))+'</b> جم')+'<small>كارب</small></span><span class="mr-ch" aria-hidden="true">‹</span></button>'
+    return '<li class="mi'+(isOpen?' open':'')+'" data-i="'+i+'"><button type="button" class="mi-row" data-mopen="'+i+'" aria-label="تعديل '+esc(m.disp)+'"><span class="mr-n"><b>'+esc(m.fruit?(m.name||'فاكهة'):m.disp)+'</b><small>'+esc(miSum(m))+'</small></span><span class="mr-c">'+(m.c==null?'<em>؟</em>':'<b>'+fmt(r1(itemQ(m)*m.c))+'</b> جم')+'<small>كارب</small></span><span class="mr-ch" aria-hidden="true">‹</span></button><button type="button" class="mi-rx" data-rm="'+i+'" aria-label="شيل '+esc(m.fruit?(m.name||'فاكهة'):m.disp)+'">✕</button>'
       +'<div class="mi-body"><div class="mi-grip" aria-hidden="true"></div><div class="mi-top">'+top+'<button type="button" class="mi-x" data-rm="'+i+'" aria-label="شيل الصنف">✕</button></div>'+
       amount+'<div class="mi-sum"><span>الكارب التقريبي</span><span class="mi-t">'+totHtml(m)+'</span></div>'+
       '<div class="mi-opts">'+opts+'</div>'+ed+'<button type="button" class="primary mi-done" data-mclose="1">تم</button></div></li>';
