@@ -3415,9 +3415,13 @@ document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener
 (function(){var g=$('#gearbtn'),prev='add'; if(g)g.addEventListener('click',function(){ if(tab==='set'){go(prev&&prev!=='set'?(role==='view'&&prev==='add'?'log':prev):(role==='view'?'log':'add'))} else {prev=tab; go('set')} })})();
 
 /* ---------- static UI ---------- */
-function defaultSlot(){var h=new Date().getHours(); return h<11?'bf_before':h<16?'ln_before':h<21?'dn_before':'bed'}
+function defaultSlot(){var h=new Date().getHours(), b=h<11?'bf_before':h<16?'ln_before':h<21?'dn_before':'bed';
+  /* بعد ما تتسجل «قبل الوجبة» النهارده، الافتراضي يبقى «بعد الوجبة» */
+  try{var nx={bf_before:'bf_after',ln_before:'ln_after',dn_before:'dn_after'}[b]; if(nx&&typeof entries!=='undefined'){var tk=lk(new Date()), got=function(sl){return entries.some(function(e){return e&&e.slot===sl&&e.ts&&lk(new Date(e.ts))===tk})}; if(got(b)&&!got(nx))return nx}}catch(_){}
+  return b}
 $('#slot').innerHTML=SLOTS.map(function(s){return '<option value="'+s[0]+'">'+s[1]+'</option>'}).join('');
 $('#slot').value=defaultSlot();
+var slotTouched=false; $('#slot').addEventListener('change',function(){slotTouched=true});
 function curSlot(){return $('#slot').value}
 $('#site').innerHTML+=SITES.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('');
 $('#supp').insertAdjacentHTML('beforeend','<div class="suplist">'+SUPPS.map(function(x){return '<button type="button" class="chip" data-supp="'+x[0]+'" aria-pressed="false"><i class="sk"></i><span>'+x[1]+'</span></button>'}).join('')+'</div>');
@@ -3518,7 +3522,15 @@ function paintTam(){try{ordModes()}catch(_){}
   [].forEach.call(document.querySelectorAll('[data-tam]'),function(b){b.setAttribute('aria-pressed',(b.dataset.tam==='1')===!!settings.tresAm?'true':'false')})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tam]'); if(!b||role==='view')return; settings=Object.assign({},settings,{tresAm:b.dataset.tam==='1'}); persistSettings(); paintTam(); try{renderTresRem()}catch(_){} toast(b.dataset.tam==='1'?'الترسيبا صباحًا — التنبيهات صباحًا':'الترسيبا مساءً — التنبيهات مساءً')});
 function tresWin(){var h=new Date().getHours(); return settings.tresAm?(h>=6&&h<22):isNight()}
-function defMode(){return (isNight()&&!settings.tresAm)?(tresToday().length?'read':'tres'):(defaultSlot()==='bed'?'read':'meal')}
+/* ترسيبا بالصبح: أول الصبح الافتراضي «قراءة» (الصايم)، وبعد تسجيلها يبقى «ترسيبا» لحد ما تتسجل، وبعدها الوجبة */
+function amSeq(){
+  if(!settings.tresAm)return null; var now=new Date(), h=now.getHours(); if(h<5||h>=12)return null;
+  var P=prep(), tk=lk(now);
+  if(!P.some(function(e){return e.glucose!=null&&lk(e.d)===tk}))return h<11?'read':null;
+  if(!P.some(function(e){return e.tresiba>0&&now-e.d.getTime()<18*36e5}))return 'tres';
+  return null;
+}
+function defMode(){var _a=null; try{_a=amSeq()}catch(_){} if(_a)return _a; return (isNight()&&!settings.tresAm)?(tresToday().length?'read':'tres'):(defaultSlot()==='bed'?'read':'meal')}
 function updateModeButtons(){
   var tb=document.querySelector('#modebar [data-mode=tres]'), sb=document.querySelector('#modebar [data-mode=nofood]');
   if(tb)tb.hidden=false;
@@ -3637,7 +3649,7 @@ function setSlotOptions(){
   if(key===slotKey)return; slotKey=key; var cur=$('#slot').value;
   $('#slot').innerHTML=list.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('');
   var has=function(v){return list.some(function(x){return x[0]===v})}, ds=defaultSlot();
-  $('#slot').value=has(cur)?cur:imode==='read'?'other':has(ds)?ds:(has('dn_after')?'dn_after':list[0][0]);
+  $('#slot').value=has(cur)?cur:imode==='read'?((function(){try{return amSeq()==='read'}catch(_){return false}})()&&has('fast')?'fast':'other'):has(ds)?ds:(has('dn_after')?'dn_after':list[0][0]);
 }
 function syncCorr(){
   try{var _ph=document.querySelector('.p-ins>h3'); if(_ph){var _tn=[].filter.call(_ph.childNodes,function(n){return n.nodeType===3})[0]; if(_tn)_tn.nodeValue=(imode==='corr')?'جرعة تصحيحية':'الأنسولين'}}catch(_){}
@@ -5676,7 +5688,7 @@ function render(){try{applySupps()}catch(_){} try{fixBpDate()}catch(_){} setTime
   try{refreshSuppChips(); updateAplan(); penLeftTxt(); stockTxt(); var sg=$('#sage'); if(sg)sg.textContent=ageTxt()||'—'}catch(_){} 
   var E=prep();
   try{cgmAutoOff()}catch(_){}
-  try{clearNotifs()}catch(_){} try{setTimeout(backfillMeals,600)}catch(_){} try{mmRender(); nwMine()}catch(_){} try{bpPaint()}catch(_){} renderMedRem(); renderStore(); renderBanner(E); renderCare(E); if(!modeTouched&&!editingId&&imode!==defMode()){imode=defMode(); lastMode=null; syncInj()} renderHero(E); renderTresRem(); renderVisitRem(); renderReadRem(E); renderStrips(); renderChart(E); renderLog(E); renderHint(E); gmsg(); renderPresets(); updateCalc();
+  try{clearNotifs()}catch(_){} try{setTimeout(backfillMeals,600)}catch(_){} try{mmRender(); nwMine()}catch(_){} try{bpPaint()}catch(_){} renderMedRem(); renderStore(); renderBanner(E); renderCare(E); if(!modeTouched&&!editingId){var _dm=defMode(); if(imode!==_dm){imode=_dm; lastMode=null; syncInj()} if(!slotTouched&&imode==='meal'){var _ds=defaultSlot(), _so=$('#slot'); if(_so.value!==_ds&&[].some.call(_so.options,function(o){return o.value===_ds})){_so.value=_ds}}} renderHero(E); renderTresRem(); renderVisitRem(); renderReadRem(E); renderStrips(); renderChart(E); renderLog(E); renderHint(E); gmsg(); renderPresets(); updateCalc();
   if(!$('#report').hidden)buildReport();
   rangeNote(); try{syncInj(); updateCalc(); var _c=$('#calc'); if(_c&&imode!=='meal'&&!trCalcOn())_c.hidden=true; var _tm=$('#tamf'); if(_tm)_tm.hidden=!(imode==='tres'&&role!=='view'); paintTam()}catch(_){}
 }
@@ -6001,7 +6013,7 @@ function cancelEdit(){
   setEditing(null);
   ['g','a','t','n','m1n','m1c','m2n','m2c'].forEach(function(i){$('#'+i).value=''});
   $('#needle').value=''; $('#needleT').value=''; $('#site').value=''; $('#ttime').value=''; imode=defMode(); lastMode=null; keepSlot=null; clearKet(); setSupp([]); syncInj();
-  mealItems=[]; renderMeal(); tAsked=false; $('#slot').value=defaultSlot(); setNow(); $('#ferr').textContent=''; render();
+  mealItems=[]; renderMeal(); tAsked=false; slotTouched=false; $('#slot').value=defaultSlot(); setNow(); $('#ferr').textContent=''; render();
 }
 function startEdit(id){
   var e=entries.filter(function(x){return x.id===id})[0]; if(!e)return;
@@ -6087,7 +6099,7 @@ $('#f').addEventListener('submit',async function(ev){
     var docNew={id:editingId||undefined,ts:d.toISOString(),slot:slot,glucose:g,apidra:a>0?a:null,tresiba:t>0?t:null,carbs:carbs>0?carbs:null,cx:cx?true:undefined,sn:((cgSn!=null&&cgSn===g)||(editingId&&(entries.find(function(x){return x.id===editingId})||{}).sn&&(entries.find(function(x){return x.id===editingId})||{}).glucose===g))?true:undefined,meal:items,note:note,needle:a>0?($('#needle').value||null):null,needleT:t>0?($('#needleT').value||null):null,site:(a>0||t>0)?($('#site').value||null):null,supp:supp,tresibaTime:t>0?(pad(d.getHours())+':'+pad(d.getMinutes())):null,corr:(a>0&&!items.length)?$('#corr').checked:false,ketT:ket.t,ketV:ket.v}; await addEntry(docNew); forceDup=false; var undoId=editingId?null:docNew.id;
     ['g','a','t','n','m1n','m1c','m2n','m2c'].forEach(function(i){$('#'+i).value=''}); cgSn=null;
     var wasEdit=!!editingId; setEditing(null); $('#needle').value=''; $('#needleT').value=''; $('#site').value=''; $('#ttime').value=''; imode=defMode(); lastMode=null; keepSlot=null; clearKet(); setSupp([]); syncInj();
-    mealItems=[]; renderMeal(); tAsked=false; $('#slot').value=defaultSlot();
+    mealItems=[]; renderMeal(); tAsked=false; slotTouched=false; $('#slot').value=defaultSlot();
     setNow(); if(cx)toast('حُفظ. تنبيه: كارب الوجبة غير مكتمل لوجود صنف مجهول الكارب'); else if(undoId)showUndo(undoId,lastQueued); else toast(lastQueued?'حُفظ على الهاتف وسيُرسل عند عودة الإنترنت':'تم التعديل'); render(); if(wasEdit)go('log');
     if(g!=null&&(g<settings.low||g>settings.high))window.scrollTo({top:0,behavior:'smooth'});
     snd(g!=null&&g<settings.low?'low':'ok');
