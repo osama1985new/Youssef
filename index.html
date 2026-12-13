@@ -2397,6 +2397,13 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
 .dstrip .dar svg{stroke:color-mix(in srgb,#D9675B 55%,transparent)}
 .dstrip .dar.ok svg{stroke:var(--c-add)}
 @media (prefers-reduced-motion:reduce){.dstrip .dtr i::after{animation:none}}
+
+.dstrip .dn:not(.ok):not(.od){color:var(--muted)}
+.dstrip .dn:not(.ok):not(.od) i{border-color:color-mix(in srgb,var(--muted) 38%,transparent);background:var(--surface);box-shadow:none}
+.dstrip .dn.nx:not(.od) i{border-color:var(--c-add);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-add) 16%,transparent)}
+.dstrip .dn.od{color:#B5483C}
+.dstrip .dn.od i{border-color:#D9675B;background:color-mix(in srgb,#E5695C 12%,var(--surface))}
+.dstrip .dar:not(.ok) svg{stroke:color-mix(in srgb,var(--muted) 55%,transparent)}
 </style>
 </head>
 <body>
@@ -3610,12 +3617,15 @@ function renderDayStrip(){
   var now=new Date(), tk=lk(now), T=prep().filter(function(e){return lk(e.d)===tk});
   var steps=[['fast','صايم'],['tres','ترسيبا'],['bf_before','قبل الفطار'],['bf_after','بعد الفطار'],['ln_before','قبل الغداء'],['ln_after','بعد الغداء'],['dn_before','قبل العشاء'],['dn_after','بعد العشاء'],['bed','قبل النوم']];
   if(!settings.tresAm){steps.splice(1,1); steps.push(['tres','ترسيبا'])}
+  var sh=now.getHours()+now.getMinutes()/60; if(sh<4)sh+=24;
+  var ENDS={fast:11,tresA:12,tresN:24,bf_before:11,bf_after:13,ln_before:16,ln_after:18,dn_before:21,dn_after:24,bed:99};
   var done=function(k){return k==='tres'?T.some(function(e){return e.tresiba>0}):T.some(function(e){return e.slot===k&&e.glucose!=null})};
   var nRead=T.filter(function(e){return e.glucose!=null}).length, nd=0, nxt=-1;
   var ar='<span class="dar{c}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>', h='';
   steps.forEach(function(st,i){var ok=done(st[0]); if(ok)nd++; else if(nxt<0)nxt=i});
   steps.forEach(function(st,i){var ok=done(st[0]);
-    h+='<span class="dn'+(ok?' ok':(i===nxt?' nx':''))+'"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>'+st[1].replace(' ','<br>').replace('قبل ','قبل<br>').replace('بعد ','بعد<br>')+'</span>';
+    var od=!ok&&sh>=(ENDS[st[0]==='tres'?(settings.tresAm?'tresA':'tresN'):st[0]]||99);
+    h+='<span class="dn'+(ok?' ok':(od?' od':(i===nxt?' nx':'')))+'"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>'+st[1].replace(' ','<br>').replace('قبل ','قبل<br>').replace('بعد ','بعد<br>')+'</span>';
     if(i<steps.length-1)h+=ar.replace('{c}',ok?' ok':'')});
   var hr=now.getHours(), late=(hr>=22||hr<4);
   el.innerHTML='<div class="dtr"><i style="width:'+Math.round(nd/steps.length*100)+'%"></i></div><div class="dst">'+h+'</div>'+(late&&nRead<5?'<div class="dw">تحذير: '+(nRead?('تم تسجيل '+nRead+' قراءات فقط'):'لا توجد قراءات')+'، والمطلوب 5 على الأقل</div>':'');
