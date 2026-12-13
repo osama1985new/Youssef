@@ -2359,6 +2359,27 @@ form#f .p-food .fgrp>#catbox>summary::after{-webkit-mask-image:url("data:image/s
 .mi-ed .edsw span{font-size:12.5px; white-space:nowrap}
 .mi-ed .edsw{padding:0 10px; gap:8px}
 #nwmore .cgmrow{padding:8px 12px}
+
+/* شريط تسجيلات اليوم */
+.dstrip{background:linear-gradient(180deg,var(--surface),color-mix(in srgb,var(--c-add) 5%,var(--surface)));border:1px solid var(--line);border-radius:16px;padding:10px 8px 9px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(15,31,42,.04)}
+.dstrip[hidden]{display:none}
+.dstrip .dtr{position:absolute;inset:0 0 auto 0;height:3px;background:color-mix(in srgb,var(--c-add) 12%,transparent)}
+.dstrip .dtr i{display:block;height:100%;background:linear-gradient(270deg,var(--c-add),color-mix(in srgb,var(--c-add) 55%,#7fd3c4));border-radius:0 0 3px 3px;transition:width .5s}
+.dstrip .dst{display:flex;align-items:flex-start;justify-content:space-between;gap:0;margin-top:3px}
+.dstrip .dn{flex:none;width:30px;text-align:center;font-size:9px;letter-spacing:-.2px;line-height:1.25;color:var(--muted);font-weight:500}
+.dstrip .dn i{display:grid;place-items:center;width:22px;height:22px;margin:0 auto 4px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--muted) 38%,transparent);background:var(--surface);transition:all .3s}
+.dstrip .dn svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.dstrip .dn.ok{color:var(--ink)}
+.dstrip .dn.ok i{background:linear-gradient(145deg,color-mix(in srgb,var(--c-add) 75%,#7fd3c4),var(--c-add));border-color:var(--c-add);box-shadow:0 2px 6px color-mix(in srgb,var(--c-add) 35%,transparent)}
+.dstrip .dn.ok svg{opacity:1}
+.dstrip .dn.nx i{border-color:var(--c-add);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-add) 16%,transparent)}
+.dstrip .dar{flex:1;display:grid;place-items:start center;padding-top:6px;min-width:4px}
+.dstrip .dar svg{width:9px;height:9px;stroke:color-mix(in srgb,var(--muted) 55%,transparent);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dstrip .dar.ok svg{stroke:var(--c-add)}
+.dstrip .dw{margin:8px 4px 0;color:#C0392B;font-size:12.5px;font-weight:600;text-align:center}
+
+.mbars{display:flex;flex-direction:column;gap:9px}.mbr{display:grid;grid-template-columns:92px 1fr 36px;align-items:center;gap:8px;font-size:13px}
+.mbt{position:relative;height:12px;border-radius:99px;background:color-mix(in srgb,var(--muted) 14%,transparent)}.mbt u{display:block;height:100%;border-radius:99px;background:#C58A2B;text-decoration:none}.mbt s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55;border-radius:2px}.mbr b{text-align:end}
 </style>
 </head>
 <body>
@@ -2385,6 +2406,7 @@ form#f .p-food .fgrp>#catbox>summary::after{-webkit-mask-image:url("data:image/s
     <section class="hero" data-s="none"><i class="sk" style="width:86px;height:16px"></i><div class="bk-row"><i class="sk" style="width:150px;height:62px;border-radius:14px"></i><i class="sk" style="width:104px;height:40px;border-radius:999px"></i></div><i class="sk" style="width:58%;height:14px;margin-top:14px"></i><i class="sk" style="width:100%;height:12px;margin-top:37px;border-radius:99px"></i><div class="sktiles"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></section>
     <div class="card stack"><h2><i class="sk" style="width:36%;height:20px"></i></h2><div class="modebar"><i class="sk bpill"></i><i class="sk bpill"></i><i class="sk bpill"></i><i class="sk bpill"></i></div><div class="panel" style="padding-bottom:35px"><i class="sk" style="width:38%;height:22px"></i><div class="two"><div class="field"><i class="sk" style="width:46%;height:14px"></i><i class="sk bin"></i></div><div class="field"><i class="sk" style="width:40%;height:14px"></i><i class="sk bin"></i></div></div></div><div class="panel"><i class="sk" style="width:30%;height:22px"></i><div class="field"><i class="sk" style="width:44%;height:14px"></i><i class="sk bin"></i></div></div></div>
   </div>
+  <div class="dstrip" id="dstrip" data-tab="add" hidden></div>
   <section class="hero" id="hero" data-s="none" aria-live="polite" data-tab="add"></section>
 
   <div class="care" id="carebar" data-tab="add" hidden role="status"></div>
@@ -3564,6 +3586,26 @@ function updateModeButtons(){
   if(sb)sb.hidden=imode!=='nofood';
 }
 setInterval(function(){updateModeButtons(); renderTresRem(); renderReadRem()},60000);
+
+/* شريط تسجيلات اليوم: 9 قراءات، وتحذير آخر اليوم لو أقل من 5 */
+function renderDayStrip(){
+  var el=document.getElementById('dstrip'); if(!el)return;
+  var now=new Date(), tk=lk(now), T=prep().filter(function(e){return lk(e.d)===tk});
+  var steps=[['fast','صايم'],['tres','ترسيبا'],['bf_before','قبل الفطار'],['bf_after','بعد الفطار'],['ln_before','قبل الغداء'],['ln_after','بعد الغداء'],['dn_before','قبل العشاء'],['dn_after','بعد العشاء'],['bed','قبل النوم']];
+  if(!settings.tresAm){steps.splice(1,1); steps.push(['tres','ترسيبا'])}
+  var done=function(k){return k==='tres'?T.some(function(e){return e.tresiba>0}):T.some(function(e){return e.slot===k&&e.glucose!=null})};
+  var nRead=T.filter(function(e){return e.glucose!=null}).length, nd=0, nxt=-1;
+  var ar='<span class="dar{c}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>', h='';
+  steps.forEach(function(st,i){var ok=done(st[0]); if(ok)nd++; else if(nxt<0)nxt=i});
+  steps.forEach(function(st,i){var ok=done(st[0]);
+    h+='<span class="dn'+(ok?' ok':(i===nxt?' nx':''))+'"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>'+st[1].replace(' ','<br>').replace('قبل ','قبل<br>').replace('بعد ','بعد<br>')+'</span>';
+    if(i<steps.length-1)h+=ar.replace('{c}',ok?' ok':'')});
+  var hr=now.getHours(), late=(hr>=22||hr<4);
+  el.innerHTML='<div class="dtr"><i style="width:'+Math.round(nd/steps.length*100)+'%"></i></div><div class="dst">'+h+'</div>'+(late&&nRead<5?'<div class="dw">تحذير: '+(nRead?('تم تسجيل '+nRead+' قراءات فقط'):'لا توجد قراءات')+'، والمطلوب 5 على الأقل</div>':'');
+  el.hidden=false;
+}
+try{var _rrS=renderReadRem; renderReadRem=function(){var r=_rrS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
+try{renderDayStrip()}catch(_){}
 var lastMode=null;
 function recSite(kind){
   var from=Date.now()-14*864e5;
@@ -5211,9 +5253,11 @@ function buildReport(){
     '<div><dt>عدد القراءات</dt><dd>'+vals.length+' <small>قراءة</small></dd></div>'+'<div><dt>أيام مسجّلة</dt><dd>'+nd+' <small>من '+r.days+' يوم</small></dd></div>'+
     '<div><dt>المتوسط</dt><dd>'+(avg!=null?avg:'—')+' <small>mg/dL</small></dd></div>'+
     '<div><dt>أقل / أعلى</dt><dd>'+(mn!=null?mn+' / '+mx:'—')+' <small>mg/dL</small></dd></div>'+
+    (function(){var A=carbAnalysis(E,r); return A.avgC!=null?'<div><dt>متوسط الكارب يوميًا</dt><dd>'+Math.round(A.avgC)+' <small>جم</small></dd></div><div><dt>جم كارب لكل وحدة</dt><dd>'+(A.ratio!=null?fmt(r1(A.ratio)):'—')+'</dd></div>':''})()+
   '</dl>';
   h=grp('تقرير متابعة السكر','',h,false);
   h+=grp('مؤشر التحكم في السكر','',controlPanel(E),false);
+  var _cr=carbReportHTML(E,r); if(_cr)h+=grp('الكارب اليومي والأنسولين','',_cr,false);
   if(settings.carbMode){
     h+=(fd.tr!=null?grp('جرعة ترسيبا','','<dl class="rsum"><div><dt>ترسيبا</dt><dd>'+dz(fd.tr)+'</dd></div></dl>',false):'');
   } else h+=grp('الجرعات الثابتة','',dosesH,false);
@@ -5492,6 +5536,53 @@ function curveSVG(E,r){
   P.forEach(function(p,i){ s+='<circle cx="'+X(p.d.getTime()).toFixed(1)+'" cy="'+Y(p.glucose).toFixed(1)+'" r="'+(P.length>60?1.8:3)+'" fill="var(--ink)" stroke="var(--surface)" stroke-width="1"><title>'+p.glucose+' mg/dL · '+dayLong(p.d)+' '+timeStr(p.d)+'</title></circle>'});
   return s+'</svg>';
 }
+
+function entCarb(e){var c=e.carbs>0?e.carbs:((e.meal&&e.meal.length)?mealCarbs(e.meal):0); return c>0?c:0}
+function mealGrp(sl){var m=/^(bf|ln|dn)_/.exec(String(sl||'')); return m?m[1]:'ot'}
+var MG_L={bf:'الفطار',ln:'الغداء',dn:'العشاء',ot:'سناك / أخرى'};
+function carbAnalysis(E,r){
+  var days={}, mg={bf:{},ln:{},dn:{},ot:{}}; Object.keys(mg).forEach(function(k){mg[k]={n:0,c:0,a:0,cr:0,ar:0,nr:0,af:[]}});
+  E.forEach(function(e){var k=lk(e.d), d=days[k]||(days[k]={k:k,d:e.d,c:0,a:0,cr:0,ar:0,g:[],nm:0}); var c=entCarb(e), a=e.apidra>0?e.apidra:0;
+    if(c>0){d.c+=c; d.nm++} d.a+=a; if(c>0&&a>0){d.cr+=c; d.ar+=a} if(e.glucose!=null)d.g.push(e.glucose);
+    var gk=mealGrp(e.slot); if(c>0){var m=mg[gk]; m.n++; m.c+=c; m.a+=a; if(a>0){m.cr+=c; m.ar+=a; m.nr++}}
+    if(/_after$/.test(String(e.slot||''))&&e.glucose!=null)mg[gk].af.push(e.glucose)});
+  var L=Object.keys(days).sort().map(function(k){return days[k]}), cd=L.filter(function(d){return d.c>0});
+  var tc=cd.reduce(function(s,d){return s+d.c},0), ta=cd.reduce(function(s,d){return s+d.a},0), cr=L.reduce(function(s,d){return s+d.cr},0), ar=L.reduce(function(s,d){return s+d.ar},0);
+  var mx=cd.reduce(function(b,d){return !b||d.c>b.c?d:b},null);
+  return {days:L,cd:cd,avgC:cd.length?tc/cd.length:null,avgA:cd.length?ta/cd.length:null,ratio:ar>0?cr/ar:null,max:mx,mg:mg};
+}
+function carbDaySVG(E,r){
+  var days=r.days, tot=[], mx=0, i; for(i=0;i<days;i++)tot.push(0);
+  E.forEach(function(e){var c=entCarb(e); if(!(c>0))return; var k=Math.floor((e.d.getTime()-r.from)/DAY); if(k>=0&&k<days)tot[k]+=c});
+  tot.forEach(function(v){if(v>mx)mx=v}); if(!mx)return '';
+  var top=Math.ceil(mx*1.15/10)*10, W=360,H=170,pl=34,pr=8,pt=16,pb=24, aw=W-pl-pr, ah=H-pt-pb, slot=aw/days, bw=Math.max(2,Math.min(18,slot-2));
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" style="direction:ltr" aria-label="الكارب اليومي">';
+  [0,top].forEach(function(v){var y=pt+ah-v/top*ah; s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#cfd8dd"/><text x="'+(pl-4)+'" y="'+(y+3.5)+'" text-anchor="end" font-size="10" fill="#55656f">'+v+'</text>'});
+  var step=days<=14?1:Math.ceil(days/8);
+  tot.forEach(function(v,k){var cx=pl+slot*(k+0.5), h=v/top*ah, d=new Date(r.from+k*DAY+DAY/2);
+    if(v>0){s+='<path d="'+topRound(cx-bw/2,pt+ah-h,bw,h,4)+'" fill="#C58A2B"><title>'+dayLong(d)+': '+fmt(Math.round(v))+' جم كارب</title></path>'; if(days<=14)s+='<text x="'+cx+'" y="'+(pt+ah-h-4)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#111">'+Math.round(v)+'</text>'}
+    if(k%step===0)s+='<text x="'+cx+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="#55656f">'+d.getDate()+'/'+(d.getMonth()+1)+'</text>'});
+  return s+'</svg>';
+}
+function carbMealBars(E){
+  var A=carbAnalysis(E,{}), rows=['bf','ln','dn'].map(function(k){var m=A.mg[k]; return {l:MG_L[k],n:m.nr,v:m.ar>0?m.cr/m.ar:null,c:m.n?m.c/m.n:null,a:m.nr?m.ar/m.nr:null}}).filter(function(x){return x.v!=null});
+  if(!rows.length)return '';
+  var mx=Math.max.apply(null,rows.map(function(x){return x.v}).concat([settings.icr||0]))*1.15;
+  var h='<div class="mbars">'; rows.forEach(function(x){h+='<div class="mbr"><span>'+x.l+' <small>('+x.n+')</small></span><div class="mbt"><u style="width:'+Math.max(4,x.v/mx*100)+'%"></u>'+(settings.icr?'<s style="inset-inline-start:'+Math.min(100,settings.icr/mx*100)+'%"></s>':'')+'</div><b>'+fmt(r1(x.v))+'</b></div>'}); h+='</div>';
+  return h+'<p class="cap">كل شريط: عدد جرامات الكارب لكل وحدة أبيدرا فعليًا في الوجبات المسجَّلة بجرعة (الرقم بين القوسين عدد الوجبات)'+(settings.icr?'. الخط الرأسي هو المعامل المكتوب في الإعدادات (1:'+settings.icr+').':'.')+'</p>';
+}
+function carbReportHTML(E,r){
+  var A=carbAnalysis(E,r); if(!A.cd.length)return '';
+  var dz=function(v,u){return v!=null?fmt(r1(v))+' <small>'+u+'</small>':'—'};
+  var h='<dl class="rsum"><div><dt>متوسط الكارب يوميًا</dt><dd>'+dz(A.avgC,'جم')+'</dd></div><div><dt>أعلى يوم كارب</dt><dd>'+(A.max?fmt(Math.round(A.max.c))+' <small>جم</small>':'—')+'</dd></div><div><dt>متوسط أبيدرا يوميًا</dt><dd>'+dz(A.avgA,'وحدة')+'</dd></div><div><dt>جم كارب لكل وحدة</dt><dd>'+dz(A.ratio,'جم')+'</dd></div></dl>';
+  if(settings.icr)h+='<p class="cap">المعامل المكتوب في الإعدادات: 1 وحدة لكل '+settings.icr+' جم. الرقم الفعلي أعلاه يعتمد على الجرعات المسجَّلة فقط.</p>';
+  h+='<h3>حسب الوجبة</h3><div class="tw"><table><thead><tr><th>الوجبة</th><th>مرات</th><th>متوسط الكارب</th><th>متوسط أبيدرا</th><th>جم/وحدة</th><th>السكر بعدها</th></tr></thead><tbody>';
+  ['bf','ln','dn','ot'].forEach(function(k){var m=A.mg[k]; if(!m.n)return;
+    h+='<tr><td>'+MG_L[k]+'</td><td>'+m.n+'</td><td>'+Math.round(m.c/m.n)+'</td><td>'+(m.nr?fmt(r1(m.ar/m.nr)):'—')+'</td><td>'+(m.ar>0?fmt(r1(m.cr/m.ar)):'—')+'</td><td>'+(m.af.length?Math.round(avgOf(m.af)):'—')+'</td></tr>'});
+  h+='</tbody></table></div><h3>حسب اليوم</h3><div class="tw"><table><thead><tr><th>اليوم</th><th>الكارب (جم)</th><th>أبيدرا (وحدة)</th><th>جم/وحدة</th><th>متوسط السكر</th></tr></thead><tbody>';
+  A.cd.slice(-14).reverse().forEach(function(d){h+='<tr><td>'+d.d.toLocaleDateString(LOC,{day:'numeric',month:'numeric'})+'</td><td>'+Math.round(d.c)+'</td><td>'+(d.a?fmt(r1(d.a)):'—')+'</td><td>'+(d.ar>0?fmt(r1(d.cr/d.ar)):'—')+'</td><td>'+(d.g.length?Math.round(avgOf(d.g)):'—')+'</td></tr>'});
+  return h+'</tbody></table></div><p class="cap">أرقام مسجَّلة فقط. تفسيرها وأي تعديل في الجرعات يحدده الطبيب.</p>';
+}
 function dashCharts(E,r){
   var G=E.filter(function(e){return e.glucose!=null}), h='';
   var svg=chartSVG(E,r.from,r.days,'رسم قراءات السكر في الفترة');
@@ -5502,6 +5593,8 @@ function dashCharts(E,r){
   if(wd.length>=3)h+='<div class="dcard"><h3 style="margin-top:0">متوسط السكر حسب اليوم</h3>'+hbarSVG(wd,'متوسط السكر حسب اليوم')+'</div>';
   var ins=insulinSVG(E,r);
   if(ins)h+='<div class="dcard"><h3 style="margin-top:0">مجموع أبيدرا يوميًا (وحدة)</h3>'+ins+'</div>';
+  var cs=carbDaySVG(E,r); if(cs)h+='<div class="dcard"><h3 style="margin-top:0">الكارب اليومي (جم)</h3>'+cs+'</div>';
+  var cm=carbMealBars(E); if(cm)h+='<div class="dcard"><h3 style="margin-top:0">الكارب مقابل الأنسولين لكل وجبة</h3>'+cm+'</div>';
   return h;
 }
 function patterns(E){
