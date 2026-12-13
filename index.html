@@ -3649,6 +3649,8 @@ function renderDayStrip(){
   var hr=now.getHours(), late=(hr>=22||hr<4);
   el.innerHTML='<div class="dtr"><i style="width:'+Math.round(nd/steps.length*100)+'%"></i></div><div class="dst">'+h+'</div>'+(late&&nRead<5?'<div class="dw">تحذير: '+(nRead?('تم تسجيل '+nRead+' قراءات فقط'):'لا توجد قراءات')+'، والمطلوب 5 على الأقل</div>':'');
   el.hidden=false;
+  try{var okc=el.querySelectorAll('.dn.ok'), bar=el.querySelector('.dtr i');
+    if(bar){ if(!okc.length)bar.style.width='0'; else { var lastI=okc[okc.length-1].querySelector('i').getBoundingClientRect(), er=el.getBoundingClientRect(); bar.style.width=Math.max(0,Math.round(er.right-lastI.left))+'px' } }}catch(_){}
 }
 try{var _rrS=renderReadRem; renderReadRem=function(){var r=_rrS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
 try{renderDayStrip()}catch(_){}
@@ -3664,6 +3666,7 @@ try{renderDayStrip()}catch(_){}
   setTimeout(go,900); setTimeout(go,2600);
 })();
 try{var _rtS=renderTresRem; renderTresRem=function(){var r=_rtS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
+window.addEventListener('resize',function(){try{renderDayStrip()}catch(_){}});
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-tam]'))setTimeout(function(){try{renderDayStrip()}catch(_){}},0)});
 var lastMode=null;
 function recSite(kind){
