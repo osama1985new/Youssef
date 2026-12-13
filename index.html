@@ -2404,6 +2404,9 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
 .dstrip .dn.od{color:#B5483C}
 .dstrip .dn.od i{border-color:#D9675B;background:color-mix(in srgb,#E5695C 12%,var(--surface))}
 .dstrip .dar:not(.ok) svg{stroke:color-mix(in srgb,var(--muted) 55%,transparent)}
+
+.nwul .ed{display:flex;flex-direction:column;gap:10px;width:100%}.nwul .ed .nwxn{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.nwul .ed .nwx{border-top:0;padding-top:0}.nwul .ed .mi-ed label{font-size:13px}.nwul .ed .mi-ed .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 </style>
 </head>
 <body>
@@ -4664,7 +4667,10 @@ function nwMine(){
   if(!L.length){h='<li><span class="nwnote">لم تُضف أصنافًا بعد.</span></li>'}
   else h=L.map(function(m,i){
     var cl=fmt(Number(m.c)||0)+' جم '+(m.u?'للحصة':'لكل 100 جم');
-    if(i===nwEdit)return '<li data-i="'+i+'"><div class="ed"><input type="text" class="en" value="'+esc(m.n)+'" maxlength="40" aria-label="اسم الصنف"><input type="text" class="ec" inputmode="decimal" value="'+esc(fmt(Number(m.c)||0))+'" aria-label="الكارب"></div><div class="acts"><button type="button" data-a="save">حفظ</button><button type="button" data-a="cancel">إلغاء</button></div></li>';
+    if(i===nwEdit){
+      var ex=m.u?'<div class="mi-ed nwx"><div class="two"><label>الوحدة<input type="text" class="eu" value="'+esc(m.u)+'" maxlength="20"></label><label>كارب الوحدة (جم)<input type="text" class="ec" inputmode="decimal" value="'+esc(fmt(Number(m.c)||0))+'"></label></div><div class="two"><label>وزن الوحدة (جم)<input type="text" class="ew" inputmode="decimal" value="'+(Number(m.w)>0?esc(fmt(r1(Number(m.w)))):'')+'" placeholder="اختياري"></label><label class="cgmrow edsw"><input type="checkbox" class="es"'+((Number(m.s)||1)<1?' checked':'')+'><span>قابلة للتجزئة (نص، ربع…)</span></label></div></div>'
+        :'<div class="mi-ed nwx"><label>كارب لكل 100 جم<input type="text" class="ec" inputmode="decimal" value="'+esc(fmt(Number(m.c)||0))+'"></label></div>';
+      return '<li data-i="'+i+'"><div class="ed"><label class="nwxn">اسم الصنف<input type="text" class="en" value="'+esc(m.n)+'" maxlength="40" aria-label="اسم الصنف"></label>'+ex+'</div><div class="acts"><button type="button" data-a="save">حفظ</button><button type="button" data-a="cancel">إلغاء</button></div></li>'}
     return '<li data-i="'+i+'"><div class="rowh"><b>'+esc(m.n)+'</b><small>'+cl+'</small></div>'+(role==='view'?'':'<div class="acts"><button type="button" data-a="edit">تعديل</button><button type="button" class="del" data-a="del">حذف</button></div>')+'</li>';
   }).join('');
   [].forEach.call(document.querySelectorAll('.nwul'),function(ul){ul.innerHTML=h});
@@ -4686,6 +4692,7 @@ document.addEventListener('click',function(e){
     if(cc==null||isNaN(cc)||cc<0){toast('اكتب الكارب رقمًا'); return}
     if(L.some(function(x,j){return j!==i&&x.n===nn})){toast('يوجد صنف بنفس الاسم'); return}
     if(nn!==m.n){var o2=settings.foodOv||{}; if(o2[m.n]){o2[nn]=o2[m.n]; delete o2[m.n]; settings.foodOv=o2}}
+    if(m.u){var uu=li.querySelector('.eu'), ww=li.querySelector('.ew'), ss=li.querySelector('.es'); if(uu)m.u=(uu.value.trim()||m.u).slice(0,20); if(ww){var wv=num(ww.value); m.w=(wv==null||isNaN(wv)||wv<0)?0:wv} if(ss)m.s=ss.checked?0.5:1}
     m.n=nn; m.c=cc; nwEdit=-1; nwRefresh(); toast('حُفظ التعديل')
   }
 });
