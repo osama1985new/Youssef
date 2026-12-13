@@ -3633,6 +3633,8 @@ function renderDayStrip(){
 }
 try{var _rrS=renderReadRem; renderReadRem=function(){var r=_rrS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
 try{renderDayStrip()}catch(_){}
+try{var _rtS=renderTresRem; renderTresRem=function(){var r=_rtS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-tam]'))setTimeout(function(){try{renderDayStrip()}catch(_){}},0)});
 var lastMode=null;
 function recSite(kind){
   var from=Date.now()-14*864e5;
