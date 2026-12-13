@@ -3614,9 +3614,10 @@ function renderReadRem(E){
   var dis=lsGet('ysg:rrdis',{}); if(dis.k!==tk)dis={k:tk,s:[]}; var isDis=function(sl){return (dis.s||[]).indexOf(sl)>=0};
   var TA=(E||prep()).filter(function(e){return lk(e.d)===tk});
   var fdue=(function(){var n=Date.now(), st=new Date(n-4*36e5); st=new Date(st.getFullYear(),st.getMonth(),st.getDate(),4).getTime(), din=0;
-    prep().forEach(function(e){if(e.slot==='dn_before'){var t=e.d.getTime(); if(t<=n&&n-t<20*36e5&&t>din)din=t}});
+    prep().forEach(function(e){var t=null; if(e.slot==='dn_before')t=e.d.getTime(); else if(e.slot==='dn_after')t=e.d.getTime()-2*36e5; if(t!=null&&t<=n&&n-t<20*36e5&&t>din)din=t});
     return din?{at:Math.max(din+8*36e5,st),din:true}:{at:st+2*36e5,din:false}})();
   if(Date.now()>=fdue.at&&h<11&&!has('fast')&&!anyIn(4,11)&&!isDis('fast'))rows.push([fdue.din?'مرّت 8 ساعات على العشاء. سجّل قراءة الصائم':'لم تُسجَّل قراءة الصائم اليوم بعد','fast']);
+  if(fdue.din&&Date.now()<fdue.at&&Date.now()>=fdue.at-8*36e5+20*6e4&&!prep().some(function(e){return e.slot==='fast'&&e.d.getTime()>fdue.at-8*36e5})&&!isDis('fastplan')){var _fd=new Date(fdue.at); rows.push(['قراءة الصائم الساعة '+_fd.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}),'fastplan'])}
   var bb=TA.filter(function(e){return e.slot==='bf_before'}).pop();
   var lunchStarted=TA.some(function(e){return e.slot==='ln_before'});
   if(bb&&!has('bf_after')&&!later(bb)&&!isDis('bf_after')&&!lunchStarted&&h24<14&&now-bb.d>=2*36e5)rows.push(['مضت ساعتان على الفطار. لم تُسجَّل قراءة ما بعد الفطار بعد','bf_after']);
@@ -3696,6 +3697,7 @@ function syncCorr(){
   $('#tbox').hidden=!showT; if(!showT&&$('#t').value){$('#t').value=''; $('#needleT').value=''}
   if(imode==='tres'&&lastMode!=='tres'&&!editingId){
     if(!$('#t').value&&settings.plan>0)$('#t').value=String(settings.plan);
+    if(!$('#needleT').value)$('#needleT').value='new';
   }
   lastMode=imode;
   try{$('#tamf').hidden=!(imode==='tres'&&role!=='view'); paintTam()}catch(_){}
@@ -3749,10 +3751,11 @@ function slotLink(){
   autoSup.forEach(function(x){var b=document.querySelector('#supp .chip[data-supp="'+x+'"]'); if(b&&!b.disabled)b.setAttribute('aria-pressed','false')}); autoSup=[];
   /* المكملات مش بتتعلّم لوحدها: تتعلّم لما تدوس عليها، أو لو اتسجلت النهارده */
 }
-function syncInj(){try{slotLink()}catch(_){} try{renderModeHint()}catch(_){} updateAplan(); syncCorr(); var on=num($('#a').value)>0||num($('#t').value)>0; $('#injrow').hidden=!on; $('#needleAwrap').hidden=!(num($('#a').value)>0); $('#needleTwrap').hidden=!(num($('#t').value)>0); if(num($('#t').value)>0&&!$('#ttime').value){var dv=$('#dt').value; $('#ttime').value=dv?dv.slice(11,16):''} if(!on)$('#injhint').hidden=true; else injHint()}
+function autoNeedles(){try{if(editingId)return; if(num($('#a').value)>0&&!$('#needle').value)$('#needle').value='new'; if(num($('#t').value)>0&&!$('#needleT').value)$('#needleT').value='new'}catch(_){}}
+function syncInj(){autoNeedles(); try{slotLink()}catch(_){} try{renderModeHint()}catch(_){} updateAplan(); syncCorr(); var on=num($('#a').value)>0||num($('#t').value)>0; $('#injrow').hidden=!on; $('#needleAwrap').hidden=!(num($('#a').value)>0); $('#needleTwrap').hidden=!(num($('#t').value)>0); if(num($('#t').value)>0&&!$('#ttime').value){var dv=$('#dt').value; $('#ttime').value=dv?dv.slice(11,16):''} if(!on)$('#injhint').hidden=true; else injHint()}
 $('#needle').addEventListener('change',function(){injHint()}); $('#needleT').addEventListener('change',function(){injHint()}); $('#site').addEventListener('change',function(){injHint()});
 ['m1n','m1c','m2n','m2c'].forEach(function(i){$('#'+i).addEventListener('input',syncCorr)});
-function syncInjKey(){try{renderModeHint()}catch(_){} updateAplan(); var on=num($('#a').value)>0||num($('#t').value)>0; $('#injrow').hidden=!on; $('#needleAwrap').hidden=!(num($('#a').value)>0); $('#needleTwrap').hidden=!(num($('#t').value)>0); if(num($('#t').value)>0&&!$('#ttime').value){var dv=$('#dt').value; $('#ttime').value=dv?dv.slice(11,16):''} if(!on)$('#injhint').hidden=true; else injHint()}
+function syncInjKey(){autoNeedles(); try{renderModeHint()}catch(_){} updateAplan(); var on=num($('#a').value)>0||num($('#t').value)>0; $('#injrow').hidden=!on; $('#needleAwrap').hidden=!(num($('#a').value)>0); $('#needleTwrap').hidden=!(num($('#t').value)>0); if(num($('#t').value)>0&&!$('#ttime').value){var dv=$('#dt').value; $('#ttime').value=dv?dv.slice(11,16):''} if(!on)$('#injhint').hidden=true; else injHint()}
 $('#a').addEventListener('input',function(){window._corrDef=false}); $('#a').addEventListener('input',syncInjKey); $('#t').addEventListener('input',syncInjKey);
 function foodLabel(f){
   if(f.ov&&f.ov.u)return f.n+' — 1 '+f.ov.u+(f.ov.w>0?' ('+f.ov.w+' جم)':'')+' — '+fmt(f.ov.c)+' جم كارب';
