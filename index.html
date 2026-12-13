@@ -2735,7 +2735,7 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
     <div class="two cen one"><div class="field"><label for="sstripd">بداية الاستخدام</label><input id="sstripd" type="datetime-local"></div></div>
     <div id="stripbox" class="stripbox"></div>
     <button type="button" class="ghost" id="stripnew">بدء علبة جديدة</button>
-    <p class="small">يبدأ العدّاد من آخر قراءة اليوم (تُحتسب أول شريط)، وإن لم توجد قراءة فيبدأ من الآن. ويمكنك تعديل الوقت يدويًا.</p>
+    <p class="small">يبدأ العدّاد من صفر من لحظة الضغط، وأول قراءة بعدها تُحتسب أول شريط. ويمكنك تعديل الوقت يدويًا.</p>
 
     <h3>أسنان الأقلام</h3>
     <p class="small">كل مرة تسجّل "سن جديد" ينقص سن من العلبة. وننبّهك عند بقاء 10 أسنان.</p>
@@ -5423,7 +5423,7 @@ function onSetChange(){
 }
 $('#stripnew').addEventListener('click',function(){
   if(settings.stripStart&&!confirm('هل تبدأ علبة شرائط جديدة من اليوم؟ سيبدأ العداد من صفر.'))return;
-  var n=num($('#sstripn').value); $('#sstripn').value=n>0?String(n):'50'; var lr=prep().filter(function(e){return e.glucose!=null}).pop(); $('#sstripd').value=toLocalInput(lr&&lk(lr.d)===lk(new Date())?lr.d:new Date());
+  var n=num($('#sstripn').value); $('#sstripn').value=n>0?String(n):'50'; $('#sstripd').value=toLocalInput(new Date());
   onSetChange();
 });
 $('#needlenew').addEventListener('click',function(){
