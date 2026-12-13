@@ -313,12 +313,12 @@ function cairo(ms) {
   return { key: o.year + '-' + o.month + '-' + o.day, h: +o.hour, m: +o.minute, stamp: o.year + '-' + o.month + '-' + o.day + 'T' + o.hour + ':' + o.minute };
 }
 const sday = ms => cairo(ms - 4 * 3600e3).key;
-/* Fasting reading is due 8 h after the last dinner meal (never before the sugar day starts at 04:00); without a logged dinner it stays at 06:00. */
+/* Fasting reading is due 8 h after the last dinner meal (a before-dinner entry = meal time; an after-dinner entry = 2 h after the meal). Never before the sugar day starts at 04:00; without a logged dinner it stays at 06:00. */
 function fastDueAt(list, now) {
   const c = cairo(now), off = Date.parse(c.stamp + ':00Z') - (now - now % 60000);
   const start = Date.parse(sday(now) + 'T04:00:00Z') - off;
   let din = 0;
-  (list || []).forEach(e => { if (e.slot === 'dn_before') { const t = Date.parse(e.ts); if (t <= now && now - t < 20 * 3600e3 && t > din) din = t; } });
+  (list || []).forEach(e => { if (e.slot === 'dn_before' || e.slot === 'dn_after') { const t = Date.parse(e.ts) - (e.slot === 'dn_after' ? 2 * 3600e3 : 0); if (t <= now && now - t < 20 * 3600e3 && t > din) din = t; } });
   return din ? { at: Math.max(din + 8 * 3600e3, start), dinner: true } : { at: start + 2 * 3600e3, dinner: false };
 }
 function t12(hhmm) {
@@ -581,6 +581,9 @@ async function runCron(host, force) {
     const kd = lastK.ketT === 'b' ? Number(lastK.ketV) >= 1.5 : !['neg', 'small'].includes(lastK.ketV);
     if (kd) due.push(['ketd:' + lastK.ts, 'كيتون مرتفع', 'كلّم الطبيب الآن واتبع خطته']);
   }
+  /* evening heads-up: tell the exact time of tomorrow's fasting reading once dinner is logged */
+  if (fastD.dinner && now < fastD.at && now - (fastD.at - 8 * 3600e3) >= 20 * 60e3 && now - (fastD.at - 8 * 3600e3) < 6 * 3600e3 && !recentAll.some(e => e.slot === 'fast' && Date.parse(e.ts) > fastD.at - 8 * 3600e3))
+    due.push(['fastplan:' + fastD.at, 'قراءة الصايم', 'الساعة ' + t12(cairo(fastD.at).stamp.slice(11, 16))]);
   const sent = [];
   if (!due.length) return { sent };
   const v = await getVapid();
