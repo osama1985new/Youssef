@@ -2417,6 +2417,12 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
 .dstrip .dn i{width:24px;height:24px}
 .dstrip .dn svg{width:14px;height:14px}
 .dstrip .dar{min-width:2px}
+
+#mimp .impok{margin:8px 0 2px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--c-add) 12%,transparent);color:var(--c-add);font-weight:700;font-size:13px}
+#mimp .impok b{margin-inline-end:4px}
+#mimp .impno{margin:8px 0 2px;font-size:13px;color:var(--muted);font-weight:600}
+
+.mgok{display:inline;margin-inline-start:6px;font-size:11px;font-weight:600;color:#1E8A5A}
 </style>
 </head>
 <body>
@@ -3646,6 +3652,17 @@ function renderDayStrip(){
 }
 try{var _rrS=renderReadRem; renderReadRem=function(){var r=_rrS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
 try{renderDayStrip()}catch(_){}
+/* رابط مباشر: ?m=read|meal|corr|tres|nofood يفتح شاشة التسجيل على النوع المطلوب (لاختصارات سيري) */
+(function(){
+  var q; try{q=new URLSearchParams(location.search).get('m')}catch(_){return}
+  if(!/^(read|meal|corr|tres|nofood)$/.test(q||''))return;
+  var touched=false; document.addEventListener('pointerdown',function(){touched=true},{once:true,capture:true});
+  function go(){ if(touched)return;
+    try{var g=document.querySelector('[data-go="add"]'); if(g)g.click()}catch(_){}
+    var b=document.querySelector('[data-mode="'+q+'"]'); if(b&&!b.classList.contains('on')&&b.getAttribute('aria-pressed')!=='true')b.click();
+    var f=document.getElementById('f'); if(f&&f.scrollIntoView)f.scrollIntoView({block:'start'}) }
+  setTimeout(go,900); setTimeout(go,2600);
+})();
 try{var _rtS=renderTresRem; renderTresRem=function(){var r=_rtS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-tam]'))setTimeout(function(){try{renderDayStrip()}catch(_){}},0)});
 var lastMode=null;
@@ -4729,7 +4746,7 @@ function mmListHtml(L,editHere){
         +'<button type="button" class="ghost" data-mm="add">+ بند</button>'
         +'<div class="acts"><button type="button" class="primary" data-mm="save">حفظ</button><button type="button" data-mm="cancel">إلغاء</button></div></li>';
     }
-    return '<li data-i="'+i+'"><div class="rowh"><b>'+esc(m.n)+'</b><small>'+gl+' · '+m.items.length+' بنود · '+fmt(mmTot(m.items))+' جم</small></div>'
+    return '<li data-i="'+i+'"><div class="rowh"><b>'+esc(m.n)+(mealOK(m.items.map(function(x){return x.n}))?' <small class="mgok">وجبة ناجحة</small>':'')+'</b><small>'+gl+' · '+m.items.length+' بنود · '+fmt(mmTot(m.items))+' جم</small></div>'
       +((role==='view'||(mmI>=0&&!editHere))?'':'<div class="acts"><button type="button" data-mm="edit">تعديل</button><button type="button" class="del" data-mm="del">حذف</button></div>')+'</li>';
   }).join('')+'</ul>';
 }
@@ -5069,14 +5086,14 @@ function renderPresets(){
   var h='<option value="">🔍 بحث</option>';
   var sm=(settings.meals||[]);
   var gm=function(g){var c=curGrp(); return !g||g===c||(g==='bf'&&c==='dn')||(g==='dn'&&c==='bf')};
-  if(sm.some(function(x){return gm(x.g)}))h+='<optgroup label="وجباتي المحفوظة">'+sm.map(function(x,i){if(!gm(x.g))return '';var t=x.items.reduce(function(a,y){return y.x?a:a+(Number(y.q)||0)*(Number(y.c)||0)},0); return '<option value="m'+i+'">'+esc(x.n)+' — '+fmt(r1(t))+' جم</option>'}).join('')+'</optgroup>';
+  if(sm.some(function(x){return gm(x.g)}))h+='<optgroup label="وجباتي المحفوظة">'+sm.map(function(x,i){if(!gm(x.g))return '';var t=x.items.reduce(function(a,y){return y.x?a:a+(Number(y.q)||0)*(Number(y.c)||0)},0); return '<option value="m'+i+'">'+esc(x.n)+(mealOK(x.items.map(function(y){return y.n}))?' ✓ وجبة ناجحة':'')+' — '+fmt(r1(t))+' جم</option>'}).join('')+'</optgroup>';
   paintSeg();
   presetGroupOrder().filter(function(g){return gm(g)}).forEach(function(g){
     var label=GROUPS.filter(function(x){return x[0]===g})[0][1], icr=icrForGroup(g), rows='';
     PRESETS.forEach(function(p,i){
       if(p[0]!==g)return;
       var carbs=p[2].reduce(function(s,x){return s+BY[x[0]].c*x[1]},0);
-      rows+='<option value="'+i+'">'+esc(p[1])+' — '+fmt(r1(carbs))+' جم'+(icr?' — ≈ '+fmt(r5(carbs/icr))+' وحدة':'')+'</option>';
+      rows+='<option value="'+i+'">'+esc(p[1])+(mealOK(p[2].map(function(x){return BY[x[0]].n}))?' ✓ وجبة ناجحة':'')+' — '+fmt(r1(carbs))+' جم'+(icr?' — ≈ '+fmt(r5(carbs/icr))+' وحدة':'')+'</option>';
     });
     h+='<optgroup label="'+label+'">'+rows+'</optgroup>';
   });
@@ -5126,6 +5143,9 @@ function mealImpact(cur){
     out.push({d:e.d,bef:bef,aft:aft,dose:dose});
   });
   out.sort(function(a,b){return b.d-a.d}); return out;
+}
+function mealOK(names){
+  try{names=impNames(names); if(!names.length||!(settings.low>0&&settings.high>0))return false; var S=mealImpact(names); return S.length>=2&&S.every(function(x){return x.aft>=settings.low&&x.aft<=settings.high})}catch(_){return false}
 }
 function paintImp(){
   var el=$('#mimp'); if(!el)return;
