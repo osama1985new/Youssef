@@ -3631,6 +3631,11 @@ function updateModeButtons(){
 setInterval(function(){updateModeButtons(); renderTresRem(); renderReadRem()},60000);
 
 /* شريط تسجيلات اليوم: 9 قراءات، وتحذير آخر اليوم لو أقل من 5 */
+function fitDayBar(){
+  try{var el=document.getElementById('dstrip'); if(!el||el.hidden)return; var okc=el.querySelectorAll('.dn.ok'), bar=el.querySelector('.dtr i'); if(!bar)return;
+    var er=el.getBoundingClientRect(); if(!er.width)return;
+    if(!okc.length)bar.style.width='0'; else { var lastI=okc[okc.length-1].querySelector('i').getBoundingClientRect(); bar.style.width=Math.max(0,Math.round(er.right-lastI.left))+'px' }}catch(_){}
+}
 function renderDayStrip(){
   var el=document.getElementById('dstrip'); if(!el)return;
   var now=new Date(), tk=lk(now), T=prep().filter(function(e){return lk(e.d)===tk});
@@ -3649,8 +3654,7 @@ function renderDayStrip(){
   var hr=now.getHours(), late=(hr>=22||hr<4);
   el.innerHTML='<div class="dtr"><i style="width:'+Math.round(nd/steps.length*100)+'%"></i></div><div class="dst">'+h+'</div>'+(late&&nRead<5?'<div class="dw">تحذير: '+(nRead?('تم تسجيل '+nRead+' قراءات فقط'):'لا توجد قراءات')+'، والمطلوب 5 على الأقل</div>':'');
   el.hidden=false;
-  try{var okc=el.querySelectorAll('.dn.ok'), bar=el.querySelector('.dtr i');
-    if(bar){ if(!okc.length)bar.style.width='0'; else { var lastI=okc[okc.length-1].querySelector('i').getBoundingClientRect(), er=el.getBoundingClientRect(); bar.style.width=Math.max(0,Math.round(er.right-lastI.left))+'px' } }}catch(_){}
+  fitDayBar();
 }
 try{var _rrS=renderReadRem; renderReadRem=function(){var r=_rrS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
 try{renderDayStrip()}catch(_){}
@@ -3667,6 +3671,10 @@ try{renderDayStrip()}catch(_){}
 })();
 try{var _rtS=renderTresRem; renderTresRem=function(){var r=_rtS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
 window.addEventListener('resize',function(){try{renderDayStrip()}catch(_){}});
+try{var _dsEl=document.getElementById('dstrip'); if(_dsEl&&window.ResizeObserver)new ResizeObserver(function(){fitDayBar()}).observe(_dsEl)}catch(_){}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)try{renderDayStrip()}catch(_){}});
+window.addEventListener('pageshow',function(){try{renderDayStrip()}catch(_){}});
+[250,1200,3000].forEach(function(t){setTimeout(function(){try{renderDayStrip()}catch(_){}},t)});
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-tam]'))setTimeout(function(){try{renderDayStrip()}catch(_){}},0)});
 var lastMode=null;
 function recSite(kind){
