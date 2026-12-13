@@ -2407,6 +2407,10 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
 
 .nwul .ed{display:flex;flex-direction:column;gap:10px;width:100%}.nwul .ed .nwxn{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
 .nwul .ed .nwx{border-top:0;padding-top:0}.nwul .ed .mi-ed label{font-size:13px}.nwul .ed .mi-ed .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+
+.mi-ed .edsw1,.nwul .mi-ed .edsw1{width:100%;height:auto;min-height:48px;padding:10px 14px;align-self:stretch}
+.mi-ed .edsw1 span{white-space:normal!important;font-size:14px!important}
+.carbhl{background:linear-gradient(transparent 8%,#FFEE58 8%,#FFEE58 92%,transparent 92%);color:#1A1A1A;font-weight:800;padding:1px 7px;border-radius:6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 </style>
 </head>
 <body>
@@ -2433,8 +2437,8 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
     <section class="hero" data-s="none"><i class="sk" style="width:86px;height:16px"></i><div class="bk-row"><i class="sk" style="width:150px;height:62px;border-radius:14px"></i><i class="sk" style="width:104px;height:40px;border-radius:999px"></i></div><i class="sk" style="width:58%;height:14px;margin-top:14px"></i><i class="sk" style="width:100%;height:12px;margin-top:37px;border-radius:99px"></i><div class="sktiles"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></section>
     <div class="card stack"><h2><i class="sk" style="width:36%;height:20px"></i></h2><div class="modebar"><i class="sk bpill"></i><i class="sk bpill"></i><i class="sk bpill"></i><i class="sk bpill"></i></div><div class="panel" style="padding-bottom:35px"><i class="sk" style="width:38%;height:22px"></i><div class="two"><div class="field"><i class="sk" style="width:46%;height:14px"></i><i class="sk bin"></i></div><div class="field"><i class="sk" style="width:40%;height:14px"></i><i class="sk bin"></i></div></div></div><div class="panel"><i class="sk" style="width:30%;height:22px"></i><div class="field"><i class="sk" style="width:44%;height:14px"></i><i class="sk bin"></i></div></div></div>
   </div>
-  <section class="hero" id="hero" data-s="none" aria-live="polite" data-tab="add"></section>
   <div class="dstrip" id="dstrip" data-tab="add" hidden></div>
+  <section class="hero" id="hero" data-s="none" aria-live="polite" data-tab="add"></section>
 
   <div class="care" id="carebar" data-tab="add" hidden role="status"></div>
   <div class="readrem" id="medrem" data-tab="all" hidden></div>
@@ -4259,11 +4263,11 @@ function extraText(e,rep){
   (e.supp||[]).forEach(function(k){if(SUPP_LABEL[k])p.push(SUPP_LABEL[k])});
   return esc(p.join(' · '));
 }
-function mealText(e){
+function mealText(e,hl){
   if(!e.meal||!e.meal.length)return '';
   var t=e.meal.map(function(m){return esc(m.n)+(m.u?' — '+qtxt(m.q,m.u):(m.q!==1?' ×'+fmt(m.q):''))+(m.x===1?' (كارب غير معروف)':m.x===2?' (كارب غير مؤكد)':'')}).join('، ');
   if(e.cx)return t+' (الإجمالي غير مكتمل'+(e.carbs>0?'، المعروف '+fmt(e.carbs)+' جم':'')+')';
-  return t+(e.carbs>0?' (الإجمالي '+fmt(e.carbs)+' جم كارب)':'');
+  return t+(e.carbs>0?(hl?' <mark class="carbhl">الإجمالي '+fmt(e.carbs)+' جم كارب</mark>':' (الإجمالي '+fmt(e.carbs)+' جم كارب)'):'');
 }
 
 /* ---------- icons ---------- */
@@ -4322,7 +4326,7 @@ function renderLog(E){
     var sum=[]; if(avg!=null)sum.push('متوسط '+avg); sum.push('أبيدرا '+fmt(ap)+' وحدة'); if(tr>0)sum.push('ترسيبا '+fmt(tr)+' وحدة');
     html+='<details class="day" data-k="'+k+'"'+((openDays[k]!==undefined?openDays[k]:di===0)?' open':'')+'><summary><div class="dsum"><h3>'+dayLong(d)+'</h3></div><span class="dcnt'+(G.length?'':' z')+'">'+G.length+'</span></summary><ul class="rows">'+(G.length?'':'<li class="row"><p class="empty">لا توجد تسجيلات في هذا اليوم</p></li>');
     G.forEach(function(e){
-      var st=e.glucose!=null?status(e.glucose):null, mt=mealText(e);
+      var st=e.glucose!=null?status(e.glucose):null, mt=mealText(e,1);
       html+='<li class="row g-'+rowGroup(e.slot)+(ketOnly(e)?' ketrow':(e.corr&&e.apidra>0)?' corrrow':'')+((e.sn||e.note==='تسجيل تلقائي من الحساس')?' autorow':'')+(window._freshId&&e.id===window._freshId?' fresh':'')+'"><div class="when"><b'+(ketOnly(e)?' class="ketb"':(e.corr&&e.apidra>0)?' class="corrb"':'')+'>'+esc((e.corr&&e.apidra>0&&!ketOnly(e))?'جرعة تصحيحية':slotLbl(e))+'</b><span>'+timeStr(e.d)+'</span></div>'+
         (st&&!(e.corr&&e.apidra>0&&!ketOnly(e))?'<div class="val"><span class="gnum"><b>'+fmt(e.glucose)+'</b><small>mg/dL</small></span><span class="tag '+st[0]+'">'+st[1]+'</span></div>':'')+
         '<div class="doses">'+(e.apidra>0?'<span class="dose a">'+ico('syr')+'أبيدرا '+fmt(e.apidra)+' وحدة</span>':'')+(e.corr&&e.apidra>0?'<span class="dose c">جرعة تصحيح (دون طعام)</span>':'')+(e.tresiba>0?'<span class="dose t">'+ico((e.d.getHours()>=4&&e.d.getHours()<15)?'syr':'moon')+'ترسيبا '+fmt(e.tresiba)+' وحدة</span>':'')+'</div>'+
@@ -4524,7 +4528,7 @@ function renderMeal(){ setTimeout(syncCorr,0);
       ed='<div class="mi-ed" data-ed="'+i+'">'
         +(m.mode==='g'&&m.w>0?'<p class="small">التعديل هنا على «'+esc(m.bu||m.u)+'» واحدة: وزنها '+fmt(r1(m.bw||m.w))+' جم. لتغيير الوزن بالجرام استخدم الأرقام فوق.</p>':'')
         +'<div class="two"><label>الوحدة<input type="text" data-e="u" value="'+esc(m.bu)+'" maxlength="20"></label><label>كارب الوحدة (جم)<input type="text" inputmode="decimal" data-e="c" value="'+(m.bc==null?'':fmt(m.bc))+'"></label></div>'
-        +'<div class="two"><label>وزن الوحدة (جم)<input type="text" inputmode="decimal" data-e="w" value="'+(m.bw?fmt(r1(m.bw)):'')+'" placeholder="اختياري"></label><label class="cgmrow edsw"><input type="checkbox" data-e="s"'+(m.step<1?' checked':'')+'><span>قابلة للتجزئة (نص، ربع…)</span></label></div>'
+        +'<label>وزن الوحدة (جم)<input type="text" inputmode="decimal" data-e="w" value="'+(m.bw?fmt(r1(m.bw)):'')+'" placeholder="اختياري"></label><label class="cgmrow edsw edsw1"><input type="checkbox" data-e="s"'+(m.step<1?' checked':'')+'><span>قابلة للتجزئة (نص، ربع…)</span></label>'
         +'<div class="pendbox" data-pendbox'+(m.pend?'':' hidden')+'><p>غيّرت وصف الوحدة. راجع كارب الوحدة وحدّد القيمة الجديدة. القيمة لم تتغيّر تلقائيًا، والصنف يُحسب «غير مؤكد» ولا يدخل في الإجمالي حتى تؤكّد.</p><button type="button" class="ghost" data-ccon="'+i+'">أكّد كارب الوحدة</button></div>'
         +(m.raw?'<p class="small">نص الجدول الأصلي: '+esc(m.raw)+'</p>':'')
         +(srcTxt(m)?'<p class="small">المصدر: '+esc(srcTxt(m))+'</p>':'')
@@ -4668,7 +4672,7 @@ function nwMine(){
   else h=L.map(function(m,i){
     var cl=fmt(Number(m.c)||0)+' جم '+(m.u?'للحصة':'لكل 100 جم');
     if(i===nwEdit){
-      var ex=m.u?'<div class="mi-ed nwx"><div class="two"><label>الوحدة<input type="text" class="eu" value="'+esc(m.u)+'" maxlength="20"></label><label>كارب الوحدة (جم)<input type="text" class="ec" inputmode="decimal" value="'+esc(fmt(Number(m.c)||0))+'"></label></div><div class="two"><label>وزن الوحدة (جم)<input type="text" class="ew" inputmode="decimal" value="'+(Number(m.w)>0?esc(fmt(r1(Number(m.w)))):'')+'" placeholder="اختياري"></label><label class="cgmrow edsw"><input type="checkbox" class="es"'+((Number(m.s)||1)<1?' checked':'')+'><span>قابلة للتجزئة (نص، ربع…)</span></label></div></div>'
+      var ex=m.u?'<div class="mi-ed nwx"><div class="two"><label>الوحدة<input type="text" class="eu" value="'+esc(m.u)+'" maxlength="20"></label><label>كارب الوحدة (جم)<input type="text" class="ec" inputmode="decimal" value="'+esc(fmt(Number(m.c)||0))+'"></label></div><label>وزن الوحدة (جم)<input type="text" class="ew" inputmode="decimal" value="'+(Number(m.w)>0?esc(fmt(r1(Number(m.w)))):'')+'" placeholder="اختياري"></label><label class="cgmrow edsw edsw1"><input type="checkbox" class="es"'+((Number(m.s)||1)<1?' checked':'')+'><span>قابلة للتجزئة (نص، ربع…)</span></label></div>'
         :'<div class="mi-ed nwx"><label>كارب لكل 100 جم<input type="text" class="ec" inputmode="decimal" value="'+esc(fmt(Number(m.c)||0))+'"></label></div>';
       return '<li data-i="'+i+'"><div class="ed"><label class="nwxn">اسم الصنف<input type="text" class="en" value="'+esc(m.n)+'" maxlength="40" aria-label="اسم الصنف"></label>'+ex+'</div><div class="acts"><button type="button" data-a="save">حفظ</button><button type="button" data-a="cancel">إلغاء</button></div></li>'}
     return '<li data-i="'+i+'"><div class="rowh"><b>'+esc(m.n)+'</b><small>'+cl+'</small></div>'+(role==='view'?'':'<div class="acts"><button type="button" data-a="edit">تعديل</button><button type="button" class="del" data-a="del">حذف</button></div>')+'</li>';
