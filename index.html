@@ -2423,6 +2423,8 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
 #mimp .impno{margin:8px 0 2px;font-size:13px;color:var(--muted);font-weight:600}
 
 .mgok{display:inline;margin-inline-start:6px;font-size:11px;font-weight:600;color:#1E8A5A}
+
+.dstrip .dtr i{transition:width 1.1s cubic-bezier(.22,1,.36,1)}
 </style>
 </head>
 <body>
@@ -2446,6 +2448,7 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
 
   <!-- ===== screen 1: new entry ===== -->
   <div id="boot" aria-hidden="true">
+    <i class="sk bstrip" style="display:block;height:79px;border-radius:16px;margin:17px 0 15px"></i>
     <section class="hero" data-s="none"><i class="sk" style="width:86px;height:16px"></i><div class="bk-row"><i class="sk" style="width:150px;height:62px;border-radius:14px"></i><i class="sk" style="width:104px;height:40px;border-radius:999px"></i></div><i class="sk" style="width:58%;height:14px;margin-top:14px"></i><i class="sk" style="width:100%;height:12px;margin-top:37px;border-radius:99px"></i><div class="sktiles"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></section>
     <div class="card stack"><h2><i class="sk" style="width:36%;height:20px"></i></h2><div class="modebar"><i class="sk bpill"></i><i class="sk bpill"></i><i class="sk bpill"></i><i class="sk bpill"></i></div><div class="panel" style="padding-bottom:35px"><i class="sk" style="width:38%;height:22px"></i><div class="two"><div class="field"><i class="sk" style="width:46%;height:14px"></i><i class="sk bin"></i></div><div class="field"><i class="sk" style="width:40%;height:14px"></i><i class="sk bin"></i></div></div></div><div class="panel"><i class="sk" style="width:30%;height:22px"></i><div class="field"><i class="sk" style="width:44%;height:14px"></i><i class="sk bin"></i></div></div></div>
   </div>
@@ -3634,7 +3637,8 @@ setInterval(function(){updateModeButtons(); renderTresRem(); renderReadRem()},60
 function fitDayBar(){
   try{var el=document.getElementById('dstrip'); if(!el||el.hidden)return; var okc=el.querySelectorAll('.dn.ok'), bar=el.querySelector('.dtr i'); if(!bar)return;
     var er=el.getBoundingClientRect(); if(!er.width)return;
-    if(!okc.length)bar.style.width='0'; else { var lastI=okc[okc.length-1].querySelector('i').getBoundingClientRect(); bar.style.width=Math.max(0,Math.round(er.right-lastI.left))+'px' }}catch(_){}
+    var w=0; if(okc.length){ var lastI=okc[okc.length-1].querySelector('i').getBoundingClientRect(); w=Math.max(0,Math.round(er.right-lastI.left)) }
+    el._bw=w; if(bar.style.width!==w+'px')bar.style.width=w+'px'}catch(_){}
 }
 function renderDayStrip(){
   var el=document.getElementById('dstrip'); if(!el)return;
@@ -3652,9 +3656,9 @@ function renderDayStrip(){
     h+='<span class="dn'+(ok?' ok':(od?' od':(i===nxt?' nx':'')))+'"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>'+st[1].replace(' ','<br>').replace('قبل ','قبل<br>').replace('بعد ','بعد<br>')+'</span>';
     if(i<steps.length-1)h+=ar.replace('{c}',ok?' ok':'')});
   var hr=now.getHours(), late=(hr>=22||hr<4);
-  el.innerHTML='<div class="dtr"><i style="width:'+Math.round(nd/steps.length*100)+'%"></i></div><div class="dst">'+h+'</div>'+(late&&nRead<5?'<div class="dw">تحذير: '+(nRead?('تم تسجيل '+nRead+' قراءات فقط'):'لا توجد قراءات')+'، والمطلوب 5 على الأقل</div>':'');
-  el.hidden=false;
-  fitDayBar();
+  var html='<div class="dtr"><i style="width:'+(el._bw||0)+'px"></i></div><div class="dst">'+h+'</div>'+(late&&nRead<5?'<div class="dw">تحذير: '+(nRead?('تم تسجيل '+nRead+' قراءات فقط'):'لا توجد قراءات')+'، والمطلوب 5 على الأقل</div>':'');
+  if(el._h!==html){ el._h=html; el.innerHTML=html; var bi=el.querySelector('.dtr i'); if(bi)bi.style.transition='none'; el.hidden=false; if(bi){bi.offsetWidth; bi.style.transition=''} fitDayBar() }
+  else{ el.hidden=false; fitDayBar() }
 }
 try{var _rrS=renderReadRem; renderReadRem=function(){var r=_rrS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
 try{renderDayStrip()}catch(_){}
