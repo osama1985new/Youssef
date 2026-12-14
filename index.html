@@ -3689,8 +3689,10 @@ document.addEventListener('toggle',function(e){var d=e.target; if(!d||d.tagName!
   d.classList.remove('anim'); void d.offsetWidth; d.classList.add('anim')},true);
 /* يمنع إعادة حركة الرسم لو الرسم ما اتغيرش */
 try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new MutationObserver(function(){
-  var sv=_hr.querySelector('.spark svg'), sl=_hr.querySelector('.spark .sl'); if(!sv||!sl)return; var sig=sl.getAttribute('d');
-  if(sig===_hr._sig)sv.classList.add('still'); else _hr._sig=sig}).observe(_hr,{childList:true})}catch(_){}
+  var sv=_hr.querySelector('.spark svg'), sl=_hr.querySelector('.spark .sl'); if(!sv||!sl)return; var sig=sl.getAttribute('d'), now=Date.now(), vis=_hr.offsetParent!==null;
+  if(sig===_hr._sig&&_hr._vt&&now-_hr._vt>2500)sv.classList.add('still');
+  else if(sig!==_hr._sig){_hr._sig=sig; _hr._vt=0}
+  if(vis&&!_hr._vt)_hr._vt=now}).observe(_hr,{childList:true})}catch(_){}
 /* رابط مباشر: ?m=read|meal|corr|tres|nofood يفتح شاشة التسجيل على النوع المطلوب (لاختصارات سيري) */
 (function(){
   var q; try{q=new URLSearchParams(location.search).get('m')}catch(_){return}
