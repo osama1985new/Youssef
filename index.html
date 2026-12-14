@@ -3671,7 +3671,7 @@ function renderDayStrip(){
   var done=function(k){return k==='tres'?T.some(function(e){return e.tresiba>0}):T.some(function(e){return e.slot===k&&e.glucose!=null})};
   var nRead=T.filter(function(e){return e.glucose!=null}).length, nd=0, nxt=-1;
   var ar='<span class="dar{c}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>', h='';
-  steps.forEach(function(st,i){var ok=done(st[0]); if(ok)nd++; else if(nxt<0)nxt=i});
+  steps.forEach(function(st,i){var ok=done(st[0]); if(ok)nd++; else if(nxt<0&&!(sh>=(ENDS[st[0]==='tres'?(settings.tresAm?'tresA':'tresN'):st[0]]||99)))nxt=i});
   steps.forEach(function(st,i){var ok=done(st[0]);
     var od=!ok&&sh>=(ENDS[st[0]==='tres'?(settings.tresAm?'tresA':'tresN'):st[0]]||99);
     h+='<span class="dn'+(ok?' ok':(od?' od':(i===nxt?' nx':'')))+'"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>'+st[1].replace(' ','<br>').replace('قبل ','قبل<br>').replace('بعد ','بعد<br>')+'</span>';
@@ -3692,6 +3692,12 @@ function wipeEl(el,dur){try{var sv=el.ownerSVGElement; if(!sv||!sv.viewBox||!sv.
   r.appendChild(an); cp.appendChild(r); sv.insertBefore(cp,sv.firstChild); el.setAttribute('clip-path','url(#'+id+')');
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){r.setAttribute('width',vb.width+20);return}
   setTimeout(function(){try{an.beginElement()}catch(_){r.setAttribute('width',vb.width+20)}},30)}catch(_){}}
+/* القوايم اللي فتحتها بإيدك بتتقفل أول ما تخرج من التقارير أو الإعدادات (اللي بتفتح لوحدها تفضل زي ما هي) */
+var _pt=null;
+document.addEventListener('click',function(e){var sm=e.target&&e.target.closest&&e.target.closest('summary'); if(sm&&sm.parentNode&&sm.parentNode.tagName==='DETAILS')sm.parentNode.dataset.uo='1'},true);
+(function(){var ap2=applyTab; applyTab=function(){var r=ap2.apply(this,arguments); try{var cur=tab;
+  if(_pt&&_pt!==cur&&(_pt==='set'||_pt==='report')){document.querySelectorAll('[data-tab="'+_pt+'"] details, details[data-tab="'+_pt+'"]').forEach(function(d){if(d.dataset.uo==='1'){d.open=false; delete d.dataset.uo}})}
+  _pt=cur}catch(_){} return r}})();
 /* حركة رسم آخر 7 أيام في السجل */
 var _c7=0;
 function replayChart7(force){try{var cc=document.getElementById('chartcard'); if(!cc||cc.offsetParent===null)return; var g=cc.querySelector('svg .cw'); if(!g)return; var now=Date.now(); if(!force&&now-_c7<2500)return; _c7=now;
