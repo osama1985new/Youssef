@@ -2425,6 +2425,9 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
 .mgok{display:inline;margin-inline-start:6px;font-size:11px;font-weight:600;color:#1E8A5A}
 
 .dstrip .dtr i{transition:width 1.1s cubic-bezier(.22,1,.36,1)}
+
+.act .ai svg{width:26px;height:26px}
+#csv .ai{background:color-mix(in srgb,#1E7A4C 12%,var(--surface))}
 </style>
 </head>
 <body>
@@ -2649,9 +2652,9 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
       <div class="rstats" id="rstats"></div>
     <h3>تقرير الطبيب</h3>
       <div class="acts">
-        <button type="button" class="act main" id="pdfview"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span><span class="at"><b>ملف PDF للطبيب</b><small>كل يوم بتاريخه وقراءاته والأنسولين، يُفتح على الهاتف</small></span></button>
-        <button type="button" class="act" id="pdfshare"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span><span class="at"><b>مشاركة التقرير (واتساب)</b><small>يرسل ملف PDF للطبيب من قائمة المشاركة</small></span></button>
-        <button type="button" class="act" id="csv"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></span><span class="at"><b>ملف Excel</b><small>جدول بكل التسجيلات يومًا بيوم</small></span></button>
+        <button type="button" class="act main" id="pdfview"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke="currentColor" stroke-width="1.8"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z"/><path d="M14 2.5v5h5"/><text x="12" y="18" text-anchor="middle" font-size="6.4" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui,Arial,sans-serif">PDF</text></svg></span><span class="at"><b>ملف PDF للطبيب</b><small>كل يوم بتاريخه وقراءاته والأنسولين، يُفتح على الهاتف</small></span></button>
+        <button type="button" class="act" id="pdfshare"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke="currentColor" stroke-width="1.9"><path d="M9.5 6H6.5a2.5 2.5 0 0 0-2.5 2.5v9A2.5 2.5 0 0 0 6.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/><path d="M12.5 15.5c.2-4.3 2.6-7.2 7-7.4"/><path d="M16.8 4.5L20.5 8l-3.7 3.5"/></svg></span><span class="at"><b>مشاركة التقرير (واتساب)</b><small>يرسل ملف PDF للطبيب من قائمة المشاركة</small></span></button>
+        <button type="button" class="act" id="csv"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke="#1E7A4C" stroke-width="1.8"><rect x="3.5" y="4" width="17" height="16" rx="2.5" fill="#DDF1E5"/><path d="M3.5 9.5h17M3.5 14.8h17M9.2 9.5V20M14.8 9.5V20"/><path d="M3.5 6.5a2.5 2.5 0 0 1 2.5-2.5h12a2.5 2.5 0 0 1 2.5 2.5v3h-17z" fill="#1E7A4C" stroke="none"/></svg></span><span class="at"><b>ملف Excel</b><small>جدول بكل التسجيلات يومًا بيوم</small></span></button>
       </div>
   </div>
   <div class="stack" id="medcard" data-tab="report">
