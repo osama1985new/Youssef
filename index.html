@@ -2429,16 +2429,23 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
 .act .ai svg{width:26px;height:26px}
 #csv .ai{background:color-mix(in srgb,#1E7A4C 12%,var(--surface))}
 
-/* رسومات تترسم عند الفتح */
-.dcard svg .cb{transform-box:fill-box;animation:cgrowV .75s cubic-bezier(.22,1,.36,1) both}
-.dcard svg .cb.cv{transform-origin:50% 100%}
-.dcard svg .cb.ch{transform-origin:100% 50%;animation-name:cgrowH}
+/* رسومات تترسم عند الفتح (تتفعّل بكلاس anim من الجافاسكربت) */
+details.anim svg .cb{transform-box:fill-box;animation:cgrowV .8s cubic-bezier(.22,1,.36,1) both}
+details.anim svg .cb.cv{transform-origin:50% 100%}
+details.anim svg .cb.ch{transform-origin:100% 50%;animation-name:cgrowH}
 @keyframes cgrowV{from{transform:scaleY(0);opacity:.2}to{transform:scaleY(1);opacity:1}}
 @keyframes cgrowH{from{transform:scaleX(0);opacity:.2}to{transform:scaleX(1);opacity:1}}
-.dcard svg .cw{animation:cwipe 1.4s cubic-bezier(.4,0,.2,1) .1s both}
+details.anim svg .cw{animation:cwipe 1.4s cubic-bezier(.4,0,.2,1) .1s both}
 @keyframes cwipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-.mbars .mbt u,.pbars .pbt u{transform-origin:100% 50%;animation:cgrowH .8s cubic-bezier(.22,1,.36,1) both}
-@media (prefers-reduced-motion:reduce){.dcard svg .cb,.dcard svg .cw,.mbars .mbt u,.pbars .pbt u{animation:none;stroke-dashoffset:0}}
+details.anim .mbars .mbt u,details.anim .pbars .pbt u{transform-origin:100% 50%;animation:cgrowH .9s cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion:reduce){details.anim svg .cb,details.anim svg .cw,details.anim .mbars .mbt u,details.anim .pbars .pbt u{animation:none!important}}
+
+/* حركة رسم آخر 24 ساعة في مربع آخر قراءة (مرة لما الرسم يتغير) */
+.spark svg .sl{animation:cwipe 1.3s cubic-bezier(.4,0,.2,1) .15s both}
+.spark svg .sd{animation:cfade2 .45s ease-out 1.2s both;transform-box:fill-box;transform-origin:center}
+@keyframes cfade2{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+.spark svg.still .sl,.spark svg.still .sd{animation:none!important}
+@media (prefers-reduced-motion:reduce){.spark svg .sl,.spark svg .sd{animation:none!important}}
 </style>
 </head>
 <body>
@@ -3676,6 +3683,14 @@ function renderDayStrip(){
 }
 try{var _rrS=renderReadRem; renderReadRem=function(){var r=_rrS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
 try{renderDayStrip()}catch(_){}
+/* يعيد تشغيل حركة الرسومات كل ما تفتح قايمة فيها رسومات */
+document.addEventListener('toggle',function(e){var d=e.target; if(!d||d.tagName!=='DETAILS'||!d.open)return;
+  if(!d.querySelector('svg .cb,svg .cw,.mbars,.pbars'))return;
+  d.classList.remove('anim'); void d.offsetWidth; d.classList.add('anim')},true);
+/* يمنع إعادة حركة الرسم لو الرسم ما اتغيرش */
+try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new MutationObserver(function(){
+  var sv=_hr.querySelector('.spark svg'), sl=_hr.querySelector('.spark .sl'); if(!sv||!sl)return; var sig=sl.getAttribute('d');
+  if(sig===_hr._sig)sv.classList.add('still'); else _hr._sig=sig}).observe(_hr,{childList:true})}catch(_){}
 /* رابط مباشر: ?m=read|meal|corr|tres|nofood يفتح شاشة التسجيل على النوع المطلوب (لاختصارات سيري) */
 (function(){
   var q; try{q=new URLSearchParams(location.search).get('m')}catch(_){return}
