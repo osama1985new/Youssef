@@ -2428,6 +2428,17 @@ u.a,i.a{background:var(--c-add)}u.b,i.b{background:#C58A2B}.pleg i{display:inlin
 
 .act .ai svg{width:26px;height:26px}
 #csv .ai{background:color-mix(in srgb,#1E7A4C 12%,var(--surface))}
+
+/* رسومات تترسم عند الفتح */
+.dcard svg .cb{transform-box:fill-box;animation:cgrowV .75s cubic-bezier(.22,1,.36,1) both}
+.dcard svg .cb.cv{transform-origin:50% 100%}
+.dcard svg .cb.ch{transform-origin:100% 50%;animation-name:cgrowH}
+@keyframes cgrowV{from{transform:scaleY(0);opacity:.2}to{transform:scaleY(1);opacity:1}}
+@keyframes cgrowH{from{transform:scaleX(0);opacity:.2}to{transform:scaleX(1);opacity:1}}
+.dcard svg .cw{animation:cwipe 1.4s cubic-bezier(.4,0,.2,1) .1s both}
+@keyframes cwipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.mbars .mbt u,.pbars .pbt u{transform-origin:100% 50%;animation:cgrowH .8s cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion:reduce){.dcard svg .cb,.dcard svg .cw,.mbars .mbt u,.pbars .pbt u{animation:none;stroke-dashoffset:0}}
 </style>
 </head>
 <body>
@@ -3239,7 +3250,7 @@ async function refresh(){
   document.addEventListener('touchend',function(e){
     if(x0==null)return; var c=e.changedTouches[0], dx=c.clientX-x0, dy=c.clientY-y0; x0=null;
     if(Math.abs(dx)<90||Math.abs(dy)>Math.abs(dx)*0.5||Date.now()-t0>700)return;
-    var bs=[].filter.call(document.querySelectorAll('#tabs button'),function(b){return getComputedStyle(b).display!=='none'}); if(bs.length<2)return;
+    var bs=[].filter.call(document.querySelectorAll('#tabs button'),function(b){return getComputedStyle(b).display!=='none'}).sort(function(x,y){var o=['log','add','report','ask','set'];return o.indexOf(x.dataset.go)-o.indexOf(y.dataset.go)}); if(bs.length<2)return;
     var i=-1; bs.forEach(function(b,k){if(b.dataset.go===tab)i=k}); if(i<0)return;
     var n=i+(dx>0?1:-1); if(n<0||n>=bs.length)return;
     go(bs[n].dataset.go);
@@ -4259,12 +4270,12 @@ function chartSVG(E,startMs,nDays,label){
     var lab=nDays<=7?dd.toLocaleDateString(LOC,{weekday:'short'}):(dd.getDate()+'/'+(dd.getMonth()+1));
     s+='<text x="'+X(mid)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+lab+'</text>';
   }
-  s+='<polyline fill="none" stroke="var(--muted)" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round" points="'+pts.map(function(p){return X(p.d.getTime()).toFixed(1)+','+Y(p.glucose).toFixed(1)}).join(' ')+'"/>';
+  s+='<g class="cw"><polyline fill="none" stroke="var(--muted)" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round" points="'+pts.map(function(p){return X(p.d.getTime()).toFixed(1)+','+Y(p.glucose).toFixed(1)}).join(' ')+'"/>';
   pts.forEach(function(p,i){
     var c='var(--'+status(p.glucose)[0]+')', last=i===pts.length-1;
     s+='<circle cx="'+X(p.d.getTime()).toFixed(1)+'" cy="'+Y(p.glucose).toFixed(1)+'" r="'+((last||nDays<=14)?(last?5.5:4):3)+'" fill="'+c+'" stroke="var(--surface)" stroke-width="1.5"/>';
   });
-  return s+'</svg>';
+  return s+'</g></svg>';
 }
 function renderChart(E){
   var t0=midnight(new Date()), svg=chartSVG(E,t0-6*DAY,7,'رسم قراءات السكر في آخر 7 أيام');
@@ -5565,7 +5576,7 @@ function hbarSVG(rows,label){
   s+='<line x1="'+base+'" y1="2" x2="'+base+'" y2="'+(H-2)+'" stroke="#cfd8dd"/>';
   rows.forEach(function(r,i){
     var y=4+i*rh, w=Math.max(3,L(r.v));
-    s+='<path d="'+leftRound(base-w,y+5,w,14,4)+'" fill="#4F6F8F"><title>'+esc(r.l)+': '+Math.round(r.v)+' ('+r.n+' قراءة)</title></path>';
+    s+='<path class="cb ch" style="animation-delay:'+Math.min(i,12)*40+'ms" d="'+leftRound(base-w,y+5,w,14,4)+'" fill="#4F6F8F"><title>'+esc(r.l)+': '+Math.round(r.v)+' ('+r.n+' قراءة)</title></path>';
     s+='<text x="'+(base-w-5)+'" y="'+(y+16)+'" text-anchor="end" font-size="11" font-weight="600" fill="#111">'+Math.round(r.v)+'</text>';
     s+='<text x="'+(W-4)+'" y="'+(y+16)+'" text-anchor="end" font-size="11" fill="#111">'+esc(r.l)+' ('+r.n+')</text>';
   });
@@ -5582,7 +5593,7 @@ function insulinSVG(E,r){
   var step=days<=14?1:Math.ceil(days/8);
   tot.forEach(function(v,k){
     var cx=pl+slot*(k+0.5), h=v/top*ah, d=new Date(r.from+k*DAY+DAY/2);
-    if(v>0){s+='<path d="'+topRound(cx-bw/2,pt+ah-h,bw,h,4)+'" fill="#4F6F8F"><title>'+dayLong(d)+': '+fmt(r1(v))+' وحدة</title></path>'; if(days<=14)s+='<text x="'+cx+'" y="'+(pt+ah-h-4)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#111">'+fmt(r1(v))+'</text>'}
+    if(v>0){s+='<path class="cb cv" style="animation-delay:'+Math.min(k,30)*22+'ms" d="'+topRound(cx-bw/2,pt+ah-h,bw,h,4)+'" fill="#4F6F8F"><title>'+dayLong(d)+': '+fmt(r1(v))+' وحدة</title></path>'; if(days<=14)s+='<text x="'+cx+'" y="'+(pt+ah-h-4)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#111">'+fmt(r1(v))+'</text>'}
     if(k%step===0)s+='<text x="'+cx+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="#55656f">'+d.getDate()+'/'+(d.getMonth()+1)+'</text>';
   });
   return s+'</svg>';
@@ -5644,7 +5655,7 @@ function carbDaySVG(E,r){
   [0,top].forEach(function(v){var y=pt+ah-v/top*ah; s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#cfd8dd"/><text x="'+(pl-4)+'" y="'+(y+3.5)+'" text-anchor="end" font-size="10" fill="#55656f">'+v+'</text>'});
   var step=days<=14?1:Math.ceil(days/8);
   tot.forEach(function(v,k){var cx=pl+slot*(k+0.5), h=v/top*ah, d=new Date(r.from+k*DAY+DAY/2);
-    if(v>0){s+='<path d="'+topRound(cx-bw/2,pt+ah-h,bw,h,4)+'" fill="#C58A2B"><title>'+dayLong(d)+': '+fmt(Math.round(v))+' جم كارب</title></path>'; if(days<=14)s+='<text x="'+cx+'" y="'+(pt+ah-h-4)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#111">'+Math.round(v)+'</text>'}
+    if(v>0){s+='<path class="cb cv" style="animation-delay:'+Math.min(k,30)*22+'ms" d="'+topRound(cx-bw/2,pt+ah-h,bw,h,4)+'" fill="#C58A2B"><title>'+dayLong(d)+': '+fmt(Math.round(v))+' جم كارب</title></path>'; if(days<=14)s+='<text x="'+cx+'" y="'+(pt+ah-h-4)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#111">'+Math.round(v)+'</text>'}
     if(k%step===0)s+='<text x="'+cx+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="#55656f">'+d.getDate()+'/'+(d.getMonth()+1)+'</text>'});
   return s+'</svg>';
 }
