@@ -3692,6 +3692,14 @@ function wipeEl(el,dur){try{var sv=el.ownerSVGElement; if(!sv||!sv.viewBox||!sv.
   r.appendChild(an); cp.appendChild(r); sv.insertBefore(cp,sv.firstChild); el.setAttribute('clip-path','url(#'+id+')');
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){r.setAttribute('width',vb.width+20);return}
   setTimeout(function(){try{an.beginElement()}catch(_){r.setAttribute('width',vb.width+20)}},30)}catch(_){}}
+/* حركة رسم آخر 7 أيام في السجل */
+var _c7=0;
+function replayChart7(force){try{var cc=document.getElementById('chartcard'); if(!cc||cc.offsetParent===null)return; var g=cc.querySelector('svg .cw'); if(!g)return; var now=Date.now(); if(!force&&now-_c7<2500)return; _c7=now;
+  var old=g.getAttribute('clip-path'); if(old){var m=/#(\w+)/.exec(old), c=m&&g.ownerSVGElement.querySelector('#'+m[1]); if(c&&c.parentNode)c.parentNode.removeChild(c)}
+  wipeEl(g,1.4)}catch(_){}}
+(function(){var ap=applyTab; applyTab=function(){var r=ap.apply(this,arguments); setTimeout(replayChart7,120); return r}})();
+var _rc=renderChart; renderChart=function(){var r=_rc.apply(this,arguments); setTimeout(replayChart7,60); return r};
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(function(){replayChart7(true)},200)});
 /* يعيد حركة رسمة آخر 24 ساعة كل ما ترجع للبرنامج */
 function replaySpark(){try{var h=document.getElementById('hero'); if(!h||h.offsetParent===null)return; var sv=h.querySelector('.spark svg'), sl=sv&&sv.querySelector('.sl'); if(!sl)return;
   sv.classList.remove('still'); var sd=sv.querySelector('.sd'); if(sd){sd.style.animation='none'; void sd.getBoundingClientRect(); sd.style.animation=''}
