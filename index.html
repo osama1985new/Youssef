@@ -3677,7 +3677,7 @@ function renderDayStrip(){
     h+='<span class="dn'+(ok?' ok':(od?' od':(i===nxt?' nx':'')))+'"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>'+st[1].replace(' ','<br>').replace('قبل ','قبل<br>').replace('بعد ','بعد<br>')+'</span>';
     if(i<steps.length-1)h+=ar.replace('{c}',ok?' ok':'')});
   var hr=now.getHours(), late=(hr>=22||hr<4);
-  var html='<div class="dtr"><i style="width:'+(el._bw||0)+'px"></i></div><div class="dst">'+h+'</div>'+(late&&nRead<5?'<div class="dw">تحذير: '+(nRead?('تم تسجيل '+nRead+' قراءات فقط'):'لا توجد قراءات')+'، والمطلوب 5 على الأقل</div>':'');
+  var html='<div class="dtr"><i style="width:'+(el._bw||0)+'px"></i></div><div class="dst">'+h+'</div>'+(late&&nd<5?'<div class="dw">تحذير: '+(nd?('تم تسجيل '+nd+' من '+steps.length+' فقط'):'لا يوجد تسجيل اليوم')+'، والمطلوب 5 على الأقل</div>':'');
   if(el._h!==html){ el._h=html; el.innerHTML=html; var bi=el.querySelector('.dtr i'); if(bi)bi.style.transition='none'; el.hidden=false; if(bi){bi.offsetWidth; bi.style.transition=''} fitDayBar() }
   else{ el.hidden=false; fitDayBar() }
 }
