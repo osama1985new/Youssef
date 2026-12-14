@@ -3692,6 +3692,8 @@ function wipeEl(el,dur){try{var sv=el.ownerSVGElement; if(!sv||!sv.viewBox||!sv.
   r.appendChild(an); cp.appendChild(r); sv.insertBefore(cp,sv.firstChild); el.setAttribute('clip-path','url(#'+id+')');
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){r.setAttribute('width',vb.width+20);return}
   setTimeout(function(){try{an.beginElement()}catch(_){r.setAttribute('width',vb.width+20)}},30)}catch(_){}}
+/* رسالة الخطأ تفضل طول ما إنت في الصفحة، وتختفي لما تنتقل لصفحة تانية */
+(function(){var _et=null, ap3=applyTab; applyTab=function(){var r=ap3.apply(this,arguments); try{if(_et&&_et!==tab){var er=document.getElementById('ferr'); if(er)er.textContent=''} _et=tab}catch(_){} return r}})();
 /* القوايم اللي فتحتها بإيدك بتتقفل أول ما تخرج من التقارير أو الإعدادات (اللي بتفتح لوحدها تفضل زي ما هي) */
 var _pt=null;
 document.addEventListener('click',function(e){var sm=e.target&&e.target.closest&&e.target.closest('summary'); if(sm&&sm.parentNode&&sm.parentNode.tagName==='DETAILS')sm.parentNode.dataset.uo='1'},true);
