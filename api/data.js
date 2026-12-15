@@ -638,8 +638,9 @@ module.exports = async (req, res) => {
     if (req.method === 'GET' && req.query && req.query.last !== undefined) {
       const rec = (await recentEntries(Date.now())).filter(e => e && e.glucose != null && Number.isFinite(Date.parse(e.ts))).sort((x, y) => Date.parse(y.ts) - Date.parse(x.ts));
       let st = {}; try { st = JSON.parse(await redis(['GET', 'ysg:settings']) || '{}') || {}; } catch (e) {}
-      const pick = e => e ? { g: Number(e.glucose), t: Date.parse(e.ts) } : null;
-      return res.status(200).json({ ok: true, last: pick(rec[0]), prev: pick(rec[1]), low: Number(st.low) || 90, high: Number(st.high) || 250, now: Date.now() });
+      const pick = e => e ? { g: Number(e.glucose), t: Date.parse(e.ts), s: typeof e.slot === 'string' ? e.slot.slice(0, 20) : '' } : null;
+      const nowT = Date.now(); const series = rec.filter(e => nowT - Date.parse(e.ts) <= 24 * 3600e3).slice(0, 120).reverse().map(pick);
+      return res.status(200).json({ ok: true, last: pick(rec[0]), prev: pick(rec[1]), series, low: Number(st.low) || 90, high: Number(st.high) || 250, now: Date.now() });
     }
     if (req.method === 'GET') {
       const [flat, settingsRaw] = await Promise.all([redis(['HGETALL', 'ysg:entries']), redis(['GET', 'ysg:settings'])]);
