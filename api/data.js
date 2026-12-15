@@ -634,6 +634,13 @@ module.exports = async (req, res) => {
       return res.status(401).json({ error: 'bad_pin' });
     }
     const isProtected = !!(PIN || (auth && auth.editHash));
+    /* lightweight read for the phone widget: last two readings only (works with the view PIN) */
+    if (req.method === 'GET' && req.query && req.query.last !== undefined) {
+      const rec = (await recentEntries(Date.now())).filter(e => e && e.glucose != null && Number.isFinite(Date.parse(e.ts))).sort((x, y) => Date.parse(y.ts) - Date.parse(x.ts));
+      let st = {}; try { st = JSON.parse(await redis(['GET', 'ysg:settings']) || '{}') || {}; } catch (e) {}
+      const pick = e => e ? { g: Number(e.glucose), t: Date.parse(e.ts) } : null;
+      return res.status(200).json({ ok: true, last: pick(rec[0]), prev: pick(rec[1]), low: Number(st.low) || 90, high: Number(st.high) || 250, now: Date.now() });
+    }
     if (req.method === 'GET') {
       const [flat, settingsRaw] = await Promise.all([redis(['HGETALL', 'ysg:entries']), redis(['GET', 'ysg:settings'])]);
       const entries = [];
