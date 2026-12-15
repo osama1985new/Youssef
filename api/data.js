@@ -634,13 +634,25 @@ module.exports = async (req, res) => {
       return res.status(401).json({ error: 'bad_pin' });
     }
     const isProtected = !!(PIN || (auth && auth.editHash));
-    /* lightweight read for the phone widget: last two readings only (works with the view PIN) */
+    /* lightweight read for the phone widget (works with the view PIN). With the continuous sensor on it uses the live Libre value, otherwise the last logged reading. */
     if (req.method === 'GET' && req.query && req.query.last !== undefined) {
       const rec = (await recentEntries(Date.now())).filter(e => e && e.glucose != null && Number.isFinite(Date.parse(e.ts))).sort((x, y) => Date.parse(y.ts) - Date.parse(x.ts));
       let st = {}; try { st = JSON.parse(await redis(['GET', 'ysg:settings']) || '{}') || {}; } catch (e) {}
       const pick = e => e ? { g: Number(e.glucose), t: Date.parse(e.ts), s: typeof e.slot === 'string' ? e.slot.slice(0, 20) : '' } : null;
-      const nowT = Date.now(); const series = rec.filter(e => nowT - Date.parse(e.ts) <= 24 * 3600e3).slice(0, 120).reverse().map(pick);
-      return res.status(200).json({ ok: true, last: pick(rec[0]), prev: pick(rec[1]), series, low: Number(st.low) || 90, high: Number(st.high) || 250, now: Date.now() });
+      const nowT = Date.now();
+      let series = rec.filter(e => nowT - Date.parse(e.ts) <= 24 * 3600e3).slice(0, 120).reverse().map(pick);
+      let last = pick(rec[0]), prev = pick(rec[1]), src = 'log', tr = null;
+      if (st.cgm && cgmReady()) {
+        try {
+          const lv = await libreReading(); const lt = Date.parse(lv.ts);
+          if (lv.mg > 0 && Number.isFinite(lt) && nowT - lt <= 30 * 60e3 && (!last || lt >= last.t)) {
+            prev = last && last.t < lt ? last : prev;
+            last = { g: lv.mg, t: lt, s: '' }; src = 'cgm'; tr = lv.trend;
+            series = series.filter(x => x.t < lt - 60e3).concat([last]);
+          }
+        } catch (e) { /* fall back to the last logged reading */ }
+      }
+      return res.status(200).json({ ok: true, last, prev, series, src, tr, low: Number(st.low) || 90, high: Number(st.high) || 250, now: nowT });
     }
     if (req.method === 'GET') {
       const [flat, settingsRaw] = await Promise.all([redis(['HGETALL', 'ysg:entries']), redis(['GET', 'ysg:settings'])]);
