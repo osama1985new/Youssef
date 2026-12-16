@@ -2807,6 +2807,11 @@ details.anim .mbars .mbt u,details.anim .pbars .pbt u{transform-origin:100% 50%;
       <div class="swtxt"><b>الإشعارات والتنبيهات</b><span id="pushst" class="small"></span></div>
       <label class="sw"><input type="checkbox" id="pushsw" aria-label="الإشعارات والتنبيهات"><i></i></label>
     </div>
+    <div class="swrow" id="plrow">
+      <div class="swtxt"><b>آخر الإشعارات المرسلة</b><span class="small" id="plhint">لمعرفة سبب تكرار إشعار</span></div>
+      <button type="button" class="link" id="plbtn">عرض</button>
+    </div>
+    <div class="small" id="plout" hidden style="white-space:pre-line;line-height:1.9;margin:4px 2px 10px"></div>
     <div class="swrow">
       <div class="swtxt"><b>الأصوات</b></div>
       <label class="sw"><input type="checkbox" id="sndsw" aria-label="الأصوات"><i></i></label>
@@ -6556,6 +6561,23 @@ async function pushEnable(){
   }catch(e){toast('تعذّر تفعيل الإشعارات. تأكّد من الإنترنت وحاول مرة أخرى.')}
   sw.disabled=false; pushState();
 }
+/* سجل الإشعارات (للتشخيص): كل سطر = إشعار أُرسل لاشتراك، فلو ظهر مرتين بنفس الوقت يبقى فيه اشتراكين */
+document.addEventListener('click',async function(e){
+  var b=e.target.closest&&e.target.closest('#plbtn'); if(!b)return;
+  var out=document.getElementById('plout'); out.hidden=false; out.textContent='جارٍ التحميل...';
+  try{
+    var r=await fetch('/api/data?pushlog=1',{headers:{'x-pin':encodeURIComponent(pin||'')},cache:'no-store'});
+    if(!r.ok)throw 0; var j=await r.json();
+    var NM={sp_omega:'مكملات الفطار',sp_vit:'مكملات الغداء',fast:'قراءة الصايم',fastplan:'قراءة الصايم',bed:'قبل النوم',tres:'ترسيبا',trY:'ترسيبا (أمس)',med:'العلاج الشهري',test:'تجربة'};
+    var lines=(j.log||[]).slice(0,20).map(function(l){
+      var m=/^(\d{4}-\d\d-\d\dT\d\d:\d\d) (\S+) (\S+) (\d+)$/.exec(l); if(!m)return l;
+      var d=new Date(m[1]+':00Z'), t=d.toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'});
+      var tag=m[2].split(':')[0];
+      return t+' — '+(NM[tag]||tag)+' — اشتراك '+m[3]+' — '+(m[4]==='201'||m[4]==='200'||m[4]==='202'?'وصل':'رمز '+m[4]);
+    });
+    out.textContent='عدد الاشتراكات المسجلة: '+(j.subs==null?'؟':j.subs)+'\n'+(lines.length?lines.join('\n'):'لا يوجد سجل.');
+  }catch(_){out.textContent='تعذّر التحميل. تأكد من ارتفاع data.js الجديد وأنك مسجل بحساب التعديل.'}
+});
 async function pushTest(){
   try{var reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); var r=await api({action:'testpush',endpoint:sub.endpoint}); toast(r.ok?'أُرسل إليك إشعار تجريبي':'تعذّر على الخادم الإرسال. جرّب تفعيلها من البداية.')}catch(e){toast('مقدرتش أجرّب الإشعار')}
 }
