@@ -638,7 +638,8 @@ module.exports = async (req, res) => {
     if (req.method === 'GET' && req.query && req.query.pushlog !== undefined) {
       if (role !== 'edit') return res.status(403).json({ error: 'read_only' });
       const log = await redis(['LRANGE', 'ysg:pushlog', '0', '39']); const flat = await redis(['HGETALL', 'ysg:subs']);
-      return res.status(200).json({ ok: true, log: Array.isArray(log) ? log.map(String).slice(0, 40) : [], subs: Math.floor(((flat || []).length) / 2) });
+      const info = []; for (let i = 0; i + 1 < (flat || []).length; i += 2) { try { const sb = JSON.parse(flat[i + 1]); info.push({ id: String(flat[i]).slice(0, 4), role: sb.role === 'edit' ? 'edit' : 'view', t: Number(sb.t) || 0 }); } catch (e) {} }
+      return res.status(200).json({ ok: true, log: Array.isArray(log) ? log.map(String).slice(0, 40) : [], subs: Math.floor(((flat || []).length) / 2), info });
     }
     /* lightweight read for the phone widget (works with the view PIN). With the continuous sensor on it uses the live Libre value, otherwise the last logged reading. */
     if (req.method === 'GET' && req.query && req.query.last !== undefined) {
