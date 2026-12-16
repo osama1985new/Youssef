@@ -6575,7 +6575,9 @@ document.addEventListener('click',async function(e){
       var tag=m[2].split(':')[0];
       return t+' — '+(NM[tag]||tag)+' — اشتراك '+m[3]+' — '+(m[4]==='201'||m[4]==='200'||m[4]==='202'?'وصل':'رمز '+m[4]);
     });
-    out.textContent='عدد الاشتراكات المسجلة: '+(j.subs==null?'؟':j.subs)+'\n'+(lines.length?lines.join('\n'):'لا يوجد سجل.');
+    var me=''; try{var rg=await navigator.serviceWorker.ready, sb=await rg.pushManager.getSubscription(); if(sb){var hb=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sb.endpoint)); me=Array.prototype.map.call(new Uint8Array(hb).slice(0,2),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}}catch(_){}
+    var inf=(j.info||[]).map(function(x){return 'اشتراك '+x.id+(x.id===me?' (هذا الجهاز)':'')+' — '+(x.role==='edit'?'تعديل':'مشاهدة')+' — آخر نشاط '+(x.t?new Date(x.t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}):'؟')}).join('\n');
+    out.textContent='عدد الاشتراكات المسجلة: '+(j.subs==null?'؟':j.subs)+'\n'+inf+'\n— — —\n'+(lines.length?lines.join('\n'):'لا يوجد سجل.');
   }catch(_){out.textContent='تعذّر التحميل. تأكد من ارتفاع data.js الجديد وأنك مسجل بحساب التعديل.'}
 });
 async function pushTest(){
