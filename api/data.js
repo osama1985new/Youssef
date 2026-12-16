@@ -441,7 +441,11 @@ async function runCron(host, force) {
   try { await backupNow(force && force.now ? force.now : Date.now()); } catch (e) {}
   try { await autoCgm(host, force && force.now ? force.now : Date.now()); } catch (e) {}
   const subsFlat = await redis(['HGETALL', 'ysg:subs']); const subs = [];
-  for (let i = 1; i < (subsFlat || []).length; i += 2) { try { const sb = JSON.parse(subsFlat[i]); if (sb && sb.role === 'edit') subs.push(sb); } catch (e) {} }
+  /* a subscription whose app was not opened for 14 days is an abandoned install: drop it so one phone never gets the same reminder twice (the app refreshes its subscription on every open) */
+  const staleCut = Date.now() - 14 * 24 * 3600e3;
+  for (let i = 1; i < (subsFlat || []).length; i += 2) { try { const sb = JSON.parse(subsFlat[i]);
+    if (sb && Number(sb.t) > 0 && Number(sb.t) < staleCut) { try { await redis(['HDEL', 'ysg:subs', String(subsFlat[i - 1])]); await redis(['DEL', 'ysg:inbox:' + String(subsFlat[i - 1])]); } catch (x) {} continue; }
+    if (sb && sb.role === 'edit') subs.push(sb); } catch (e) {} }
   if (!subs.length) return { sent: [], note: 'no_subscribers' };
   const now = force && force.now ? force.now : Date.now(), c = cairo(now);
   let settings = {}; try { settings = JSON.parse(await redis(['GET', 'ysg:settings']) || '{}') || {}; } catch (e) {}
