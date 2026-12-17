@@ -632,8 +632,26 @@ module.exports = async (req, res) => {
       return res.status(200).json(await runCron(req.headers.host || 'localhost'));
     }
     const auth = await loadAuth();
+    /* brute-force guard: 5 different wrong numbers from one address lock it for 15 minutes (the same wrong number repeated counts once) */
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || (req.socket && req.socket.remoteAddress) || '?';
+    try {
+      const lk = Number(await redis(['GET', 'ysg:lock:' + ip])) || 0;
+      if (lk > Date.now()) return res.status(429).json({ error: 'locked', wait: Math.ceil((lk - Date.now()) / 1000) });
+    } catch (e) {}
     const role = roleFor(req.headers['x-pin'], auth);
     if (!role) {
+      const given = String(req.headers['x-pin'] || '');
+      if (given) {
+        try {
+          const bk = 'ysg:bad:' + ip;
+          await redis(['SADD', bk, crypto.createHash('sha256').update(given).digest('hex').slice(0, 16)]);
+          await redis(['EXPIRE', bk, '900']);
+          if ((Number(await redis(['SCARD', bk])) || 0) >= 5) {
+            await redis(['SET', 'ysg:lock:' + ip, String(Date.now() + 900000), 'EX', '900']);
+            await redis(['DEL', bk]);
+          }
+        } catch (e) {}
+      }
       await new Promise(r => setTimeout(r, 800));
       return res.status(401).json({ error: 'bad_pin' });
     }
