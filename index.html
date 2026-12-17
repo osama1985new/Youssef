@@ -4987,8 +4987,10 @@ function bcApply(j,code){
     $('#nwc100').value=fmt(j.carb100);
     txt='من قاعدة بيانات عامة يضيفها الناس: '+fmt(j.carb100)+' جم كارب لكل 100 جم'+(j.serving?' (الحصة المكتوبة '+fmt(j.serving)+' جم)':'')+'. قارنها بالملصق قبل الإضافة.';
   }else if(j){warn=true; txt='المنتج موجود لكن بدون كارب في القاعدة. اكتب الكارب من الملصق.'}
-  else txt='';
-  note.textContent=txt; note.className='bcnote'+(warn?' warn':''); note.hidden=!txt;
+  else{warn=true; txt='الباركود '+code+' غير موجود في القاعدة. اكتب الاسم والكارب من الملصق.'}
+  clearTimeout(window._bcNT);
+  note.textContent=txt; note.className='bcnote'+(warn?' warn':''); note.hidden=false;
+  if(!j)window._bcNT=setTimeout(function(){note.hidden=true},5000);
   nwPaint();
   setTimeout(function(){var t=(j&&j.carb100!=null)?$('#nwg'):(nm?$('#nwc100'):$('#nwn')); if(t)try{t.focus({preventScroll:true})}catch(_){}},120);
 }
