@@ -6426,7 +6426,7 @@ $('#f').addEventListener('submit',async function(ev){
     var wasEdit=!!editingId; setEditing(null); $('#needle').value=''; $('#needleT').value=''; $('#site').value=''; $('#ttime').value=''; imode=defMode(); lastMode=null; keepSlot=null; clearKet(); setSupp([]); syncInj();
     mealItems=[]; renderMeal(); tAsked=false; slotTouched=false; $('#slot').value=defaultSlot();
     setNow(); if(cx)toast('حُفظ. تنبيه: كارب الوجبة غير مكتمل لوجود صنف مجهول الكارب'); else if(undoId)showUndo(undoId,lastQueued); else toast(lastQueued?'حُفظ على الهاتف وسيُرسل عند عودة الإنترنت':'تم التعديل'); render(); if(wasEdit)go('log');
-    if(g!=null&&(g<settings.low||g>settings.high))window.scrollTo({top:0,behavior:'smooth'});
+    if(g!=null)window.scrollTo({top:0,behavior:'smooth'});
     snd(g!=null&&g<settings.low?'low':'ok');
     try{if(!wasEdit)checkRepeat(docNew,items)}catch(_){}
   }catch(e){
