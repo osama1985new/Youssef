@@ -2446,6 +2446,39 @@ details.anim .mbars .mbt u,details.anim .pbars .pbt u{transform-origin:100% 50%;
 @keyframes cfade2{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
 .spark svg.still .sl,.spark svg.still .sd{animation:none!important}
 @media (prefers-reduced-motion:reduce){.spark svg .sl,.spark svg .sd{animation:none!important}}
+
+/* ---- barcode scan ---- */
+.bcbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;margin:2px 0 12px;padding:8px 14px;border:1.5px solid color-mix(in srgb,var(--accent) 38%,var(--line));border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:16px;cursor:pointer;transition:background-color .15s,transform .1s}
+.bcbtn:active{transform:scale(.985)}
+.bcnote{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--field);border-inline-start:3px solid var(--accent);font-size:13.5px;line-height:1.6;color:var(--ink)}
+.bcnote.warn{border-inline-start-color:var(--high)}
+.bcs{position:fixed;inset:0;z-index:1100;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,18,23,.62)}
+.bcs[hidden]{display:none}
+.bcp{width:100%;max-width:520px;background:var(--surface);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.28);animation:bcup .22s ease-out}
+@keyframes bcup{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.bch{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bch b{font-size:17px;font-family:var(--f-display)}
+.bch button{width:40px;height:40px;border:0;border-radius:50%;background:var(--field);color:var(--ink);font-size:17px;cursor:pointer}
+.bcv{position:relative;aspect-ratio:4/3;margin:12px 0 10px;border-radius:16px;overflow:hidden;background:#0A1519}
+.bcv video{width:100%;height:100%;object-fit:cover;display:block}
+.bcfr{position:absolute;inset:24% 8%;border-radius:12px;box-shadow:0 0 0 100vmax rgba(5,12,15,.42);--c:#fff;background:
+ linear-gradient(var(--c),var(--c)) top left/26px 3px no-repeat,linear-gradient(var(--c),var(--c)) top left/3px 26px no-repeat,
+ linear-gradient(var(--c),var(--c)) top right/26px 3px no-repeat,linear-gradient(var(--c),var(--c)) top right/3px 26px no-repeat,
+ linear-gradient(var(--c),var(--c)) bottom left/26px 3px no-repeat,linear-gradient(var(--c),var(--c)) bottom left/3px 26px no-repeat,
+ linear-gradient(var(--c),var(--c)) bottom right/26px 3px no-repeat,linear-gradient(var(--c),var(--c)) bottom right/3px 26px no-repeat;transition:--c .2s}
+.bcfr:after{content:"";position:absolute;inset-inline:6%;top:50%;height:2px;border-radius:2px;background:#66D193;opacity:.85;animation:bcscan 1.8s ease-in-out infinite alternate}
+@keyframes bcscan{from{top:14%}to{top:86%}}
+.bcs.hit .bcfr{--c:#66D193}
+.bcs.hit .bcfr:after{display:none}
+@media (prefers-reduced-motion:reduce){.bcfr:after{animation:none}.bcp{animation:none}}
+.bcst{margin:0 0 12px;min-height:24px;text-align:center;font-size:15px;line-height:1.6;color:var(--muted)}
+.bcst.warn{color:var(--high)}
+.bcst.ok{color:var(--ok)}
+.bcm{display:flex;gap:8px;align-items:stretch}
+.bcm input{flex:1;min-width:0;text-align:center;letter-spacing:.06em;direction:ltr}
+.bcm .ghost{min-height:48px;padding:8px 18px}
+.bcagain{display:block;width:100%;margin:0 0 10px}
+body.bclock{overflow:hidden}
 </style>
 </head>
 <body>
@@ -2517,6 +2550,8 @@ details.anim .mbars .mbt u,details.anim .pbars .pbt u{transform-origin:100% 50%;
       <details class="more" id="newbox">
         <summary><b>إضافة صنف جديد</b><small>إضافة بيانات صنف غير موجود</small></summary>
         <div class="nw">
+          <button type="button" class="bcbtn" id="bcopen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 12h18" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" opacity=".0"/></svg><span>امسح باركود المنتج</span></button>
+          <p class="bcnote" id="bcnote" hidden aria-live="polite"></p>
           <div class="nwh"><label for="nwn">اسم الصنف</label><input id="nwn" type="text" list="nwlist" placeholder="مثال: كحك بالعجوة" autocomplete="off" maxlength="40"></div>
           <datalist id="nwlist"></datalist>
           <div class="nwsug" id="nwsug" hidden></div>
@@ -2864,6 +2899,15 @@ details.anim .mbars .mbt u,details.anim .pbars .pbt u{transform-origin:100% 50%;
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="toast undo" id="undo" role="status" aria-live="polite"></div>
 
+<div class="bcs" id="bcsheet" hidden role="dialog" aria-modal="true" aria-label="مسح باركود المنتج">
+  <div class="bcp">
+    <div class="bch"><b>مسح باركود المنتج</b><button type="button" id="bcclose" aria-label="إغلاق">✕</button></div>
+    <div class="bcv"><video id="bcvid" playsinline muted autoplay></video><div class="bcfr"></div></div>
+    <p class="bcst" id="bcst" aria-live="polite"></p>
+    <button type="button" class="ghost bcagain" id="bcagain" hidden>أعد المسح بالكاميرا</button>
+    <div class="bcm"><input id="bcman" type="text" inputmode="numeric" maxlength="14" placeholder="أو اكتب رقم الباركود" autocomplete="off" aria-label="رقم الباركود"><button type="button" class="ghost" id="bcgo">بحث</button></div>
+  </div>
+</div>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)};
@@ -4769,6 +4813,173 @@ $('#nwadd').addEventListener('click',function(){
   $('#newbox').open=false; renderMeal(); updateCalc(); toast('أُضيف '+n+(save?' إلى قائمة الأصناف':'')); nwMine();
 });
 nwPaint();
+
+
+/* ====== barcode scan: camera -> number -> name + carbs per 100 g (Open Food Facts, via the server) ====== */
+/* barcode reader: EAN-13 / UPC-A / EAN-8 from a grayscale frame (no libraries) */
+var BCX=(function(){
+  var L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+  var PAR=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+  function rl(b){var r=[],n=1,i; for(i=1;i<b.length;i++){if(b.charAt(i)===b.charAt(i-1))n++; else{r.push(n); n=1}} r.push(n); return r}
+  var LV=L.map(rl), GV=LV.map(function(v){return v.slice().reverse()});
+  function digit(r,i,left){
+    var t=r[i]+r[i+1]+r[i+2]+r[i+3]; if(!(t>0))return null;
+    var k=7/t, w0=r[i]*k, w1=r[i+1]*k, w2=r[i+2]*k, w3=r[i+3]*k, best=null, be=1e9, d, e, v, tag, pass;
+    for(pass=0;pass<(left?2:1);pass++){
+      for(d=0;d<10;d++){
+        v=pass?GV[d]:LV[d];
+        e=(w0-v[0])*(w0-v[0])+(w1-v[1])*(w1-v[1])+(w2-v[2])*(w2-v[2])+(w3-v[3])*(w3-v[3]);
+        if(e<be){be=e; best={d:d,t:pass?'G':'L'}}
+      }
+    }
+    return be<0.75?best:null;
+  }
+  function guard(r,i,n){var s=0,k,m; for(k=0;k<n;k++)s+=r[i+k]; m=s/n; if(!(m>0))return false; for(k=0;k<n;k++){if(r[i+k]<m*0.5||r[i+k]>m*1.75)return false} return true}
+  function chk(s){var n=s.length,sum=0,i; for(i=0;i<n-1;i++){var d=+s.charAt(n-2-i); sum+=d*(i%2===0?3:1)} return (10-sum%10)%10===+s.charAt(n-1)}
+  function try13(r,i){
+    if(i+58>=r.length||!guard(r,i,3))return null;
+    var p=i+3,ds='',par='',k,d;
+    for(k=0;k<6;k++){d=digit(r,p,true); if(!d)return null; ds+=d.d; par+=d.t; p+=4}
+    var f=PAR.indexOf(par); if(f<0)return null;
+    if(!guard(r,p,5))return null; p+=5;
+    for(k=0;k<6;k++){d=digit(r,p,false); if(!d)return null; ds+=d.d; p+=4}
+    if(!guard(r,p,3))return null;
+    var c=f+ds; return chk(c)?c:null;
+  }
+  function try8(r,i){
+    if(i+42>=r.length||!guard(r,i,3))return null;
+    var p=i+3,ds='',k,d;
+    for(k=0;k<4;k++){d=digit(r,p,false); if(!d)return null; ds+=d.d; p+=4}
+    if(!guard(r,p,5))return null; p+=5;
+    for(k=0;k<4;k++){d=digit(r,p,false); if(!d)return null; ds+=d.d; p+=4}
+    if(!guard(r,p,3))return null;
+    return chk(ds)?ds:null;
+  }
+  function tryAll(r,firstBlack){
+    var i=firstBlack?0:1, c;
+    for(;i+42<r.length;i+=2){c=try13(r,i)||try8(r,i); if(c)return c}
+    return null;
+  }
+  var BL=12;
+  function line(a){
+    var n=a.length, nb=Math.ceil(n/BL), mn=[],mx=[],i,b;
+    for(b=0;b<nb;b++){mn.push(255); mx.push(0)}
+    for(i=0;i<n;i++){b=(i/BL)|0; if(a[i]<mn[b])mn[b]=a[i]; if(a[i]>mx[b])mx[b]=a[i]}
+    var runs=[], cur=-1, len=0, first=-1, lo, hi, k, thr, bl;
+    for(i=0;i<n;i++){
+      b=(i/BL)|0; lo=255; hi=0;
+      for(k=b-3;k<=b+3;k++){if(k<0||k>=nb)continue; if(mn[k]<lo)lo=mn[k]; if(mx[k]>hi)hi=mx[k]}
+      thr=(lo+hi)/2; bl=(hi-lo>=28&&a[i]<thr)?1:0;
+      if(bl===cur)len++; else{if(cur>=0)runs.push(len); else first=bl; cur=bl; len=1}
+    }
+    runs.push(len);
+    if(runs.length<43)return null;
+    var lastBlack=((runs.length-1)%2===0)?first===1:first!==1;
+    return tryAll(runs,first===1)||tryAll(runs.slice().reverse(),lastBlack);
+  }
+  /* g: Uint8 gray, w,h; box: {x,y,w,h} area to search; returns array of codes found */
+  function frame(g,w,h,box){
+    var out=[], x0=box?box.x:0, y0=box?box.y:0, bw=box?box.w:w, bh=box?box.h:h, y, x, a, c, i;
+    a=new Array(bw);
+    for(y=y0;y<y0+bh;y+=3){var o=y*w+x0; for(i=0;i<bw;i++)a[i]=g[o+i]; c=line(a); if(c)out.push(c)}
+    var col=new Array(bh);
+    for(x=x0;x<x0+bw;x+=6){for(i=0;i<bh;i++)col[i]=g[(y0+i)*w+x]; c=line(col); if(c)out.push(c)}
+    return out;
+  }
+  return {frame:frame,line:line};
+})();
+
+var bcStream=null, bcTimer=null, bcDet=null, bcHits={}, bcBusy=false, bcOn=false, bcCan=null, bcCtx=null;
+function bcSt(t,cls){var e=$('#bcst'); e.textContent=t; e.className='bcst'+(cls?' '+cls:'')}
+function bcStop(){
+  bcOn=false; clearTimeout(bcTimer); bcTimer=null;
+  try{if(bcStream)bcStream.getTracks().forEach(function(t){t.stop()})}catch(_){}
+  bcStream=null; var v=$('#bcvid'); try{v.pause(); v.srcObject=null}catch(_){}
+}
+function bcClose(){bcStop(); $('#bcsheet').hidden=true; document.body.classList.remove('bclock')}
+async function bcOpen(){
+  var sh=$('#bcsheet'); sh.hidden=false; sh.classList.remove('hit'); document.body.classList.add('bclock');
+  $('#bcman').value=''; $('#bcagain').hidden=true; bcHits={}; bcBusy=false; bcStop();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){bcSt('الكاميرا غير متاحة هنا. اكتب رقم الباركود بالأسفل.','warn'); return}
+  bcSt('جارٍ فتح الكاميرا…');
+  var st;
+  try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){bcSt(e&&e.name==='NotAllowedError'?'لم يُسمح باستخدام الكاميرا. فعّلها من إعدادات الهاتف أو اكتب الرقم بالأسفل.':'تعذّر فتح الكاميرا. اكتب رقم الباركود بالأسفل.','warn'); return}
+  if(sh.hidden){try{st.getTracks().forEach(function(t){t.stop()})}catch(_){} return}
+  bcStream=st; var v=$('#bcvid'); v.srcObject=st; try{await v.play()}catch(_){}
+  bcOn=true; bcSt('وجّه الكاميرا إلى الباركود وثبّتها');
+  bcDet=null; try{if('BarcodeDetector' in window)bcDet=new BarcodeDetector({formats:['ean_13','ean_8','upc_a']})}catch(_){bcDet=null}
+  bcLoop();
+}
+function bcVote(code,need){
+  var now=Date.now(), k; for(k in bcHits){if(now-bcHits[k].t>2200)delete bcHits[k]}
+  var o=bcHits[code]||(bcHits[code]={n:0,t:now}); o.n++; o.t=now;
+  return o.n>=need;
+}
+async function bcLoop(){
+  if(!bcOn)return;
+  var v=$('#bcvid'), code=null;
+  try{
+    if(v.readyState>=2&&v.videoWidth){
+      if(bcDet){var r=await bcDet.detect(v); if(r&&r.length&&r[0].rawValue)code=String(r[0].rawValue).replace(/\D/g,'')}
+      if(!code){
+        var vw=v.videoWidth, vh=v.videoHeight, sc=Math.min(1,960/vw), cw=Math.round(vw*sc), ch=Math.round(vh*sc);
+        if(!bcCan){bcCan=document.createElement('canvas'); bcCtx=bcCan.getContext('2d',{willReadFrequently:true})}
+        bcCan.width=cw; bcCan.height=ch; bcCtx.drawImage(v,0,0,cw,ch);
+        var d=bcCtx.getImageData(0,0,cw,ch).data, g=new Uint8Array(cw*ch), i, n=cw*ch;
+        for(i=0;i<n;i++)g[i]=(d[4*i]*77+d[4*i+1]*150+d[4*i+2]*29)>>8;
+        var A=4/3, F=cw/ch, visW=F<A?cw:Math.round(ch*A), visH=F<A?Math.round(cw/A):ch, vx=Math.round((cw-visW)/2), vy=Math.round((ch-visH)/2);
+        var box={x:vx+Math.round(visW*.05), y:vy+Math.round(visH*.18), w:Math.round(visW*.9), h:Math.round(visH*.64)};
+        BCX.frame(g,cw,ch,box).forEach(function(c){if(!code&&bcVote(c,3))code=c});
+      }else if(!bcVote(code,1))code=null;
+    }
+  }catch(e){if(bcDet)bcDet=null}
+  if(!bcOn)return;
+  if(code){bcLookup(code); return}
+  bcTimer=setTimeout(bcLoop,bcDet?160:100);
+}
+async function bcLookup(code){
+  if(bcBusy)return; bcBusy=true; bcStop(); var sh=$('#bcsheet'); sh.classList.add('hit'); $('#bcagain').hidden=true;
+  try{if(window.hap)window.hap()}catch(_){}
+  bcSt('الباركود '+code+' · جارٍ البحث…');
+  var j=null, bad=null;
+  try{
+    var r=await fetch('/api/data?bc='+encodeURIComponent(code),{headers:{'x-pin':encodeURIComponent(pin||'')},cache:'no-store'});
+    if(r.status===401)bad='تغيّر الرقم السري. أغلق البرنامج وافتحه من جديد.';
+    else{j=await r.json().catch(function(){return null}); if(!j||j.ok===false)bad='تعذّر البحث الآن. تأكّد من الإنترنت وحاول مرة أخرى.'}
+  }catch(e){bad='تعذّر البحث الآن. تأكّد من الإنترنت وحاول مرة أخرى.'}
+  bcBusy=false;
+  if(bad){sh.classList.remove('hit'); bcSt(bad,'warn'); $('#bcagain').hidden=false; return}
+  bcApply(j&&j.found?j:null,code);
+}
+function bcApply(j,code){
+  bcClose();
+  var nm=j?(j.name||j.brand||''):'', note=$('#bcnote'), warn=false, txt;
+  nwOpen(nm.slice(0,40));
+  nwMode='b'; $('#nwc100').value=''; $('#nwg').value='';
+  if(j&&j.carb100!=null){
+    $('#nwc100').value=fmt(j.carb100);
+    txt='من قاعدة بيانات عامة يضيفها الناس: '+fmt(j.carb100)+' جم كارب لكل 100 جم'+(j.serving?' (الحصة المكتوبة '+fmt(j.serving)+' جم)':'')+'. قارنها بالملصق قبل الإضافة.';
+  }else if(j){warn=true; txt='المنتج موجود لكن بدون كارب في القاعدة. اكتب الكارب من الملصق.'}
+  else{warn=true; txt='الباركود '+code+' غير موجود في القاعدة. اكتب الاسم والكارب من الملصق.'}
+  note.textContent=txt; note.className='bcnote'+(warn?' warn':''); note.hidden=false;
+  nwPaint();
+  setTimeout(function(){var t=(j&&j.carb100!=null)?$('#nwg'):(nm?$('#nwc100'):$('#nwn')); if(t)try{t.focus({preventScroll:true})}catch(_){}},120);
+}
+function bcManual(){
+  var c=$('#bcman').value.replace(/\D/g,'');
+  if(c.length<8||c.length>14){bcSt('رقم الباركود من 8 إلى 14 رقمًا.','warn'); return}
+  bcLookup(c);
+}
+$('#bcopen').addEventListener('click',bcOpen);
+$('#bcclose').addEventListener('click',bcClose);
+$('#bcsheet').addEventListener('click',function(e){if(e.target===this)bcClose()});
+$('#bcagain').addEventListener('click',bcOpen);
+$('#bcgo').addEventListener('click',bcManual);
+$('#bcman').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); bcManual()}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#bcsheet').hidden)bcClose()});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&!$('#bcsheet').hidden)bcClose()});
+$('#nwadd').addEventListener('click',function(){setTimeout(function(){if(!$('#nwn').value)$('#bcnote').hidden=true},0)});
 
 /* manage the items the user added: rename / edit carb / delete */
 var nwEdit=-1; var edOpen=false; document.addEventListener('toggle',function(e){var t=e.target; if(t&&t.classList&&t.classList.contains('mi-more'))edOpen=t.open},true);
