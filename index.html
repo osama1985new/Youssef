@@ -2479,6 +2479,29 @@ details.anim .mbars .mbt u,details.anim .pbars .pbt u{transform-origin:100% 50%;
 .bcm .ghost{min-height:48px;padding:8px 18px}
 .bcagain{display:block;width:100%;margin:0 0 10px}
 body.bclock{overflow:hidden}
+
+/* save button stays above the bottom bar while filling the form */
+#f.card{overflow:clip}
+#save{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:40;box-shadow:0 8px 22px rgba(0,0,0,.22),0 0 0 6px color-mix(in srgb,var(--bg,#fff) 70%,transparent)}
+@media (min-width:760px){#save{bottom:18px}}
+
+/* wide screens: narrow menu, wide details pane (report + settings), a bit wider page on big monitors */
+@media (min-width:900px){
+  .msd{grid-template-columns:minmax(250px,320px) minmax(0,1fr)!important}
+}
+@media (min-width:1280px){
+  .wrap{max-width:1240px!important}
+}
+/* very small phones (320px): shorter title, smaller round buttons */
+@media (max-width:360px){
+  header.top#top{column-gap:8px!important;padding-inline:12px!important}
+  header.top#top .logo{width:44px!important;height:44px!important;border-radius:14px!important}
+  header.top#top .logo svg{width:23px!important;height:23px!important}
+  header.top#top h1{font-size:18px!important}
+  header.top#top .hact{gap:6px!important}
+  header.top#top .hact .gear{width:38px!important;height:38px!important}
+  header.top#top .hact .gear svg{width:20px!important;height:20px!important}
+}
 </style>
 </head>
 <body>
@@ -3186,6 +3209,7 @@ async function api(body){
     r=await fetch('/api/data',{method:body?'POST':'GET',headers:{'content-type':'application/json','x-pin':encodeURIComponent(pin||'')},body:body?JSON.stringify(body):undefined,cache:'no-store'});
   }catch(e){throw new ApiError('net')}
   if(r.status===401)throw new ApiError('auth');
+  if(r.status===429){var j429=await r.json().catch(function(){return {}}); var e429=new ApiError('locked'); e429.wait=j429.wait||900; throw e429}
   var ct=r.headers.get('content-type')||'';
   if(ct.indexOf('json')<0)throw new ApiError(r.status===404||r.ok?'noapi':'net');
   var j=await r.json().catch(function(){return {}});
@@ -3312,6 +3336,7 @@ async function start(first){
     var j=await api(); mode='cloud'; applyServer(j); ready();
   }catch(e){
     if(e.code==='auth'){showGate(first?'':'الرقم السري غير صحيح، حاول مرة أخرى.'); return}
+    if(e.code==='locked'){showGate('محاولات خاطئة كثيرة. انتظر '+Math.max(1,Math.ceil((e.wait||900)/60))+' دقيقة ثم حاول مرة أخرى.'); return}
     var snap=lsGet(LS_SNAP,null);
     if(e.code==='net'&&snap&&snap.entries){mode='cloud'; netErr=true; snap.__snap=true; applyServer(snap); ready(); return}
     syncErr=e.code||'net'; mode='local'; entries=lsGet(LS_E,[]); var s=lsGet(LS_S,null); if(s)settings=Object.assign({},DEFAULTS,s); ready();
@@ -3389,7 +3414,8 @@ $('#bkrest').addEventListener('click',async function(){
   btn.disabled=false;
 });
 $('#bkfile').addEventListener('change',function(){var f=this.files&&this.files[0]; this.value=''; if(f)importBackup(f)});
-$('#logout').addEventListener('click',function(){lsSet(LS_P,''); try{localStorage.removeItem(LS_SNAP); localStorage.removeItem(LS_Q)}catch(_){} pin=''; location.reload()});
+/* logout only forgets the number: the offline copy and any unsent entries stay on the phone */
+$('#logout').addEventListener('click',function(){lsSet(LS_P,''); pin=''; location.reload()});
 function ready(){
   setTimeout(function(){flushQ(); pushState(); pushSync()},1500);
   authed=true; $('#gate').hidden=true; $('#tabs').hidden=false; loaded=true; renderSecurity(); syncSettingsInputs(); render(); applyTab();
@@ -4961,8 +4987,8 @@ function bcApply(j,code){
     $('#nwc100').value=fmt(j.carb100);
     txt='من قاعدة بيانات عامة يضيفها الناس: '+fmt(j.carb100)+' جم كارب لكل 100 جم'+(j.serving?' (الحصة المكتوبة '+fmt(j.serving)+' جم)':'')+'. قارنها بالملصق قبل الإضافة.';
   }else if(j){warn=true; txt='المنتج موجود لكن بدون كارب في القاعدة. اكتب الكارب من الملصق.'}
-  else{warn=true; txt='الباركود '+code+' غير موجود في القاعدة. اكتب الاسم والكارب من الملصق.'}
-  note.textContent=txt; note.className='bcnote'+(warn?' warn':''); note.hidden=false;
+  else txt='';
+  note.textContent=txt; note.className='bcnote'+(warn?' warn':''); note.hidden=!txt;
   nwPaint();
   setTimeout(function(){var t=(j&&j.carb100!=null)?$('#nwg'):(nm?$('#nwc100'):$('#nwn')); if(t)try{t.focus({preventScroll:true})}catch(_){}},120);
 }
@@ -6537,6 +6563,7 @@ $('#csv').addEventListener('click',function(){
   setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
 });
 $('#slot').addEventListener('change',function(){foodGrpManual=false; try{slotLink(); syncInj()}catch(_){} try{rebuildFoodPick()}catch(_){} syncCorr(); renderHint(prep()); renderPresets(); updateCalc()});
+$('#g').addEventListener('input',function(){var v=this.value.replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x660)}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-0x6F0)}).replace(/\D/g,'').slice(0,3); if(v!==this.value)this.value=v});
 $('#g').addEventListener('input',function(){gmsg(); updateCalc()});
 $('#t').addEventListener('input',function(){renderHint(prep())});
 $('#dt').addEventListener('change',updateCalc);
