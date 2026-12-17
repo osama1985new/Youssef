@@ -638,6 +638,30 @@ module.exports = async (req, res) => {
       return res.status(401).json({ error: 'bad_pin' });
     }
     const isProtected = !!(PIN || (auth && auth.editHash));
+    /* barcode lookup (Open Food Facts, free). Returns the name and carbs per 100 g only when the database has them; never guesses. */
+    if (req.method === 'GET' && req.query && req.query.bc !== undefined) {
+      const code = String(req.query.bc || '').replace(/\D/g, '');
+      if (code.length < 8 || code.length > 14) return res.status(400).json({ error: 'bad_code' });
+      try { const ck = await redis(['GET', 'ysg:bc:' + code]); if (ck) return res.status(200).json(Object.assign({ ok: true, found: true, cached: true }, JSON.parse(ck))); } catch (e) {}
+      let j = null;
+      try {
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 7000);
+        const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=product_name,product_name_ar,brands,quantity,serving_quantity,nutriments', { headers: { 'User-Agent': 'YoussefSugarApp/1.0 (family diabetes log)', 'Accept': 'application/json' }, signal: ac.signal });
+        clearTimeout(tm);
+        if (r.status === 404) j = { status: 0 };
+        else if (!r.ok) throw new Error('off_' + r.status);
+        else j = await r.json();
+      } catch (e) { return res.status(200).json({ ok: false, error: 'lookup_failed' }); }
+      const pr = j && j.status === 1 && j.product;
+      if (!pr) return res.status(200).json({ ok: true, found: false });
+      const cl = v => String(v || '').replace(/\s+/g, ' ').trim();
+      const nm = cl(pr.product_name_ar) || cl(pr.product_name), br = cl(String(pr.brands || '').split(',')[0]);
+      const cv = pr.nutriments ? Number(pr.nutriments['carbohydrates_100g']) : NaN;
+      const out = { name: nm.slice(0, 60), brand: br.slice(0, 30), carb100: (Number.isFinite(cv) && cv >= 0 && cv <= 100) ? Math.round(cv * 10) / 10 : null, qty: cl(pr.quantity).slice(0, 20), serving: Number(pr.serving_quantity) > 0 ? Number(pr.serving_quantity) : null };
+      if (!out.name && out.carb100 == null) return res.status(200).json({ ok: true, found: false });
+      if (out.name && out.carb100 != null) { try { await redis(['SET', 'ysg:bc:' + code, JSON.stringify(out), 'EX', String(30 * 86400)]); } catch (e) {} }
+      return res.status(200).json(Object.assign({ ok: true, found: true }, out));
+    }
     /* lightweight read for the phone widget (works with the view PIN). With the continuous sensor on it uses the live Libre value, otherwise the last logged reading. */
     if (req.method === 'GET' && req.query && req.query.last !== undefined) {
       const rec = (await recentEntries(Date.now())).filter(e => e && e.glucose != null && Number.isFinite(Date.parse(e.ts))).sort((x, y) => Date.parse(y.ts) - Date.parse(x.ts));
