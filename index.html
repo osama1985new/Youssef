@@ -5032,7 +5032,10 @@ document.addEventListener('visibilitychange',function(){if(document.hidden){if(!
 $('#nwadd').addEventListener('click',function(){setTimeout(function(){if(!$('#nwn').value)$('#bcnote').hidden=true},0)});
 
 /* the floating save button is hidden while the saved-meals manager is open */
-document.addEventListener('toggle',function(e){var t=e.target; if(t&&t.id==='mealmgr')document.body.classList.toggle('mgropen',t.open)},true);
+(function(){var vis=false,op=false;function ap(){document.body.classList.toggle('mgropen',op&&vis)}
+var mg=document.getElementById('mealmgr');
+if(mg&&window.IntersectionObserver){new IntersectionObserver(function(es){vis=es[es.length-1].isIntersecting;ap()},{threshold:0}).observe(mg)}else vis=true;
+document.addEventListener('toggle',function(e){var t=e.target; if(t&&t.id==='mealmgr'){op=t.open;ap()}},true)})();
 
 /* manage the items the user added: rename / edit carb / delete */
 var nwEdit=-1, nwAll=false; var edOpen=false; document.addEventListener('toggle',function(e){var t=e.target; if(t&&t.classList&&t.classList.contains('mi-more'))edOpen=t.open},true);
