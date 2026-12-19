@@ -2502,6 +2502,17 @@ body.bclock{overflow:hidden}
   header.top#top .hact .gear{width:38px!important;height:38px!important}
   header.top#top .hact .gear svg{width:20px!important;height:20px!important}
 }
+
+/* compact rows in the meals / items manager */
+#mealmgr .mml>li:not(.mmed),#mealmgr .nwul li:not(.nwedl):not(.mmmore),.mml>li:not(.mmed),.nwul li:not(.nwedl):not(.mmmore){flex-direction:row!important;align-items:center;gap:8px;padding:8px 10px!important}
+.mml>li:not(.mmed) .rowh,.nwul li:not(.nwedl) .rowh{flex:1;min-width:0;flex-direction:column;align-items:flex-start!important;justify-content:center;gap:2px}
+.mml>li:not(.mmed) .rowh b,.nwul li:not(.nwedl) .rowh b{font-size:15px;line-height:1.35;white-space:normal}
+.mml>li:not(.mmed) .rowh small,.nwul li:not(.nwedl) .rowh small{font-size:12.5px;white-space:normal}
+#mealmgr .mml .acts,#newbox .nwul .acts,.mml .acts,.nwul .acts{flex:none;gap:6px}
+.mml .acts button.ib,.nwul .acts button.ib,#mealmgr .mml .acts button.ib,#newbox .nwul .acts button.ib{flex:none!important;width:40px!important;min-height:40px!important;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:12px}
+.nwul li.mmmore{display:block;padding:0;border:0;background:transparent}
+.mmall,.nwul .mmmore button{width:100%;min-height:42px;margin-top:8px}
+body.mgropen #save{display:none}
 </style>
 </head>
 <body>
@@ -4917,15 +4928,26 @@ var BCX=(function(){
 
 var bcStream=null, bcTimer=null, bcDet=null, bcHits={}, bcBusy=false, bcOn=false, bcCan=null, bcCtx=null;
 function bcSt(t,cls){var e=$('#bcst'); e.textContent=t; e.className='bcst'+(cls?' '+cls:'')}
-function bcStop(){
-  bcOn=false; clearTimeout(bcTimer); bcTimer=null;
+var bcKill=null;
+function bcRelease(){
+  clearTimeout(bcKill); bcKill=null;
   try{if(bcStream)bcStream.getTracks().forEach(function(t){t.stop()})}catch(_){}
   bcStream=null; var v=$('#bcvid'); try{v.pause(); v.srcObject=null}catch(_){}
 }
-function bcClose(){bcStop(); $('#bcsheet').hidden=true; document.body.classList.remove('bclock')}
+/* stop scanning but keep the camera stream for 2 minutes, so reopening the scanner does not ask for permission again */
+function bcStop(hard){
+  bcOn=false; clearTimeout(bcTimer); bcTimer=null;
+  if(hard===true){bcRelease(); return}
+  try{$('#bcvid').pause()}catch(_){}
+  clearTimeout(bcKill); bcKill=setTimeout(bcRelease,120000);
+}
+function bcClose(hard){bcStop(hard===true); $('#bcsheet').hidden=true; document.body.classList.remove('bclock')}
 async function bcOpen(){
   var sh=$('#bcsheet'); sh.hidden=false; sh.classList.remove('hit'); document.body.classList.add('bclock');
   $('#bcman').value=''; $('#bcagain').hidden=true; bcHits={}; bcBusy=false; bcStop();
+  var live=bcStream&&bcStream.getTracks().some(function(t){return t.readyState==='live'});
+  if(live){clearTimeout(bcKill); bcKill=null; var v0=$('#bcvid'); v0.srcObject=bcStream; try{await v0.play()}catch(_){} bcOn=true; bcSt('وجّه الكاميرا إلى الباركود وثبّتها'); try{if('BarcodeDetector' in window)bcDet=new BarcodeDetector({formats:['ean_13','ean_8','upc_a']})}catch(_){bcDet=null} bcLoop(); return}
+  bcStream=null;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){bcSt('الكاميرا غير متاحة هنا. اكتب رقم الباركود بالأسفل.','warn'); return}
   bcSt('جارٍ فتح الكاميرا…');
   var st;
@@ -5006,28 +5028,35 @@ $('#bcagain').addEventListener('click',bcOpen);
 $('#bcgo').addEventListener('click',bcManual);
 $('#bcman').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); bcManual()}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#bcsheet').hidden)bcClose()});
-document.addEventListener('visibilitychange',function(){if(document.hidden&&!$('#bcsheet').hidden)bcClose()});
+document.addEventListener('visibilitychange',function(){if(document.hidden){if(!$('#bcsheet').hidden)bcClose(true); else bcRelease()}});
 $('#nwadd').addEventListener('click',function(){setTimeout(function(){if(!$('#nwn').value)$('#bcnote').hidden=true},0)});
 
+/* the floating save button is hidden while the saved-meals manager is open */
+document.addEventListener('toggle',function(e){var t=e.target; if(t&&t.id==='mealmgr')document.body.classList.toggle('mgropen',t.open)},true);
+
 /* manage the items the user added: rename / edit carb / delete */
-var nwEdit=-1; var edOpen=false; document.addEventListener('toggle',function(e){var t=e.target; if(t&&t.classList&&t.classList.contains('mi-more'))edOpen=t.open},true);
+var nwEdit=-1, nwAll=false; var edOpen=false; document.addEventListener('toggle',function(e){var t=e.target; if(t&&t.classList&&t.classList.contains('mi-more'))edOpen=t.open},true);
 function nwMine(){
   var L=settings.myFoods||[]; $('#nwcnt').textContent=L.length?'('+L.length+')':''; var nm=$('#nwmine'); if(nm)nm.hidden=!L.length; mmBar();
   var h;
-  if(!L.length){h='<li><span class="nwnote">لم تُضف أصنافًا بعد.</span></li>'}
+  if(!L.length){h=['<li><span class="nwnote">لم تُضف أصنافًا بعد.</span></li>']}
   else h=L.map(function(m,i){
     var cl=fmt(Number(m.c)||0)+' جم '+(m.u?'للحصة':'لكل 100 جم');
     if(i===nwEdit){
       var ex=m.u?'<div class="mi-ed nwx"><div class="two"><label>الوحدة<input type="text" class="eu" value="'+esc(m.u)+'" maxlength="20"></label><label>كارب الوحدة (جم)<input type="text" class="ec" inputmode="decimal" value="'+esc(fmt(Number(m.c)||0))+'"></label></div><label>وزن الوحدة (جم)<input type="text" class="ew" inputmode="decimal" value="'+(Number(m.w)>0?esc(fmt(r1(Number(m.w)))):'')+'" placeholder="اختياري"></label><label class="cgmrow edsw edsw1"><input type="checkbox" class="es"'+((Number(m.s)||1)<1?' checked':'')+'><span>قابلة للتجزئة (نص، ربع…)</span></label></div>'
         :'<div class="mi-ed nwx"><label>كارب لكل 100 جم<input type="text" class="ec" inputmode="decimal" value="'+esc(fmt(Number(m.c)||0))+'"></label></div>';
-      return '<li data-i="'+i+'"><div class="ed"><label class="nwxn">اسم الصنف<input type="text" class="en" value="'+esc(m.n)+'" maxlength="40" aria-label="اسم الصنف"></label>'+ex+'</div><div class="acts"><button type="button" data-a="save">حفظ</button><button type="button" data-a="cancel">إلغاء</button></div></li>'}
-    return '<li data-i="'+i+'"><div class="rowh"><b>'+esc(m.n)+'</b><small>'+cl+'</small></div>'+(role==='view'?'':'<div class="acts"><button type="button" data-a="edit">تعديل</button><button type="button" class="del" data-a="del">حذف</button></div>')+'</li>';
-  }).join('');
+      return '<li class="nwedl" data-i="'+i+'"><div class="ed"><label class="nwxn">اسم الصنف<input type="text" class="en" value="'+esc(m.n)+'" maxlength="40" aria-label="اسم الصنف"></label>'+ex+'</div><div class="acts"><button type="button" data-a="save">حفظ</button><button type="button" data-a="cancel">إلغاء</button></div></li>'}
+    return '<li data-i="'+i+'"><div class="rowh"><b>'+esc(m.n)+'</b><small>'+cl+'</small></div>'+(role==='view'?'':'<div class="acts"><button type="button" class="ib" data-a="edit" aria-label="تعديل"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button><button type="button" class="ib del" data-a="del" aria-label="حذف"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>')+'</li>';
+  });
+  var cut2=(nwEdit<0&&!nwAll&&h.length>MMLIM);
+  h=(cut2?h.slice(0,MMLIM):h).join('');
+  if(nwEdit<0&&L.length>MMLIM)h+='<li class="mmmore"><button type="button" class="ghost" data-a="'+(cut2?'all':'less')+'">'+(cut2?'عرض كل الأصناف':'إخفاء الباقي')+'</button></li>';
   [].forEach.call(document.querySelectorAll('.nwul'),function(ul){ul.innerHTML=h});
 }
 function nwRefresh(){persistSettings(); addMyFoodsToDb(); rebuildFoodPick(); nwFillList(); nwMine()}
 document.addEventListener('click',function(e){
   var b=e.target.closest('.nwul button[data-a]'); if(!b||role==='view')return;
+  if(b.dataset.a==='all'||b.dataset.a==='less'){nwAll=(b.dataset.a==='all'); nwMine(); return}
   var li=b.closest('li'), i=Number(li.dataset.i), L=settings.myFoods||[], m=L[i]; if(!m)return;
   var a=b.dataset.a;
   if(a==='edit'){nwEdit=i; nwMine(); var f=document.querySelector('.nwul .en'); if(f)f.focus()}
@@ -5057,9 +5086,10 @@ function mmRow(m,j){
 }
 var mmHost=null;
 function mmBar(){var md=$('#mealmgr'); if(!md)return; var a=(settings.meals||[]).length,b=(settings.myFoods||[]).length; md.hidden=!(a+b)||role==='view'; var ct=$('#mmcnt'); if(ct)ct.textContent=''}
+var mmAll=false, MMLIM=5;
 function mmListHtml(L,editHere){
   if(!L.length)return '<p class="nwnote">لا توجد وجبات محفوظة بعد.</p>';
-  return '<ul class="mml">'+L.map(function(m,i){
+  var rows=L.map(function(m,i){
     var gl=(MMG.filter(function(x){return x[0]===m.g})[0]||[0,''])[1];
     if(i===mmI&&mmD&&editHere){
       return '<li class="mmed" data-i="'+i+'"><label>اسم الوجبة</label><input type="text" id="mmn" value="'+esc(mmD.n)+'" maxlength="40">'
@@ -5070,8 +5100,11 @@ function mmListHtml(L,editHere){
         +'<div class="acts"><button type="button" class="primary" data-mm="save">حفظ</button><button type="button" data-mm="cancel">إلغاء</button></div></li>';
     }
     return '<li data-i="'+i+'"><div class="rowh"><b>'+esc(m.n)+(mealOK(m.items.map(function(x){return x.n}))?' <small class="mgok">وجبة ناجحة</small>':'')+'</b><small>'+gl+' · '+m.items.length+' بنود · '+fmt(mmTot(m.items))+' جم</small></div>'
-      +((role==='view'||(mmI>=0&&!editHere))?'':'<div class="acts"><button type="button" data-mm="edit">تعديل</button><button type="button" class="del" data-mm="del">حذف</button></div>')+'</li>';
-  }).join('')+'</ul>';
+      +((role==='view'||(mmI>=0&&!editHere))?'':'<div class="acts"><button type="button" class="ib" data-mm="edit" aria-label="تعديل"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button><button type="button" class="ib del" data-mm="del" aria-label="حذف"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>')+'</li>';
+  });
+  var cut=(mmI<0&&!mmAll&&rows.length>MMLIM);
+  var more=(mmI<0&&rows.length>MMLIM)?'<button type="button" class="ghost mmall" data-mm="'+(cut?'all':'less')+'">'+(cut?'عرض كل الوجبات':'إخفاء الباقي')+'</button>':'';
+  return '<ul class="mml">'+(cut?rows.slice(0,MMLIM):rows).join('')+'</ul>'+more;
 }
 function mmRender(force){
   if(mmI>=0&&!force)return;
@@ -5092,6 +5125,7 @@ document.addEventListener('click',function(e){
   var L=settings.meals||[];
   if(b.dataset.g){mmSyncDraft(); mmD.g=b.dataset.g; mmRender(true); return}
   var a=b.dataset.mm; if(!a)return;
+  if(a==='all'||a==='less'){mmAll=(a==='all'); mmRender(true); return}
   if(a==='edit'){mmHost=b.closest('.mmgr'); mmI=Number(b.closest('li').dataset.i); var m=L[mmI]; mmD={n:m.n,g:m.g||'ln',items:JSON.parse(JSON.stringify(m.items||[]))}; mmRender(true)}
   else if(a==='cancel'){mmI=-1; mmD=null; mmRender(true)}
   else if(a==='del'){var i=Number(b.closest('li').dataset.i); if(!confirm('حذف الوجبة «'+L[i].n+'»؟ السجلات القديمة لن تتغير.'))return; L.splice(i,1); settings.meals=L; persistSettings(); mmRender(true); try{renderPresets(); paintSaved()}catch(_){} toast('حُذفت الوجبة')}
