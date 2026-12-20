@@ -629,6 +629,10 @@ module.exports = async (req, res) => {
       return res.status(200).json({ msgs });
     }
     if (req.method === 'GET' && req.query && req.query.cron !== undefined) {
+      /* the cron address is public: if CRON_SECRET is set it must be presented; either way it can run at most once every 40 s */
+      const cs = process.env.CRON_SECRET;
+      if (cs && !same(String(req.headers.authorization || ''), 'Bearer ' + cs)) return res.status(401).json({ error: 'unauthorized' });
+      try { if (!(await redis(['SET', 'ysg:cronlock', '1', 'NX', 'EX', '40']))) return res.status(200).json({ sent: [], note: 'too_soon' }); } catch (e) {}
       return res.status(200).json(await runCron(req.headers.host || 'localhost'));
     }
     const auth = await loadAuth();
@@ -658,6 +662,7 @@ module.exports = async (req, res) => {
     const isProtected = !!(PIN || (auth && auth.editHash));
     /* barcode lookup (Open Food Facts, free). Returns the name and carbs per 100 g only when the database has them; never guesses. */
     if (req.method === 'GET' && req.query && req.query.bc !== undefined) {
+      if (role !== 'edit') return res.status(403).json({ error: 'read_only' });
       const code = String(req.query.bc || '').replace(/\D/g, '');
       if (code.length < 8 || code.length > 14) return res.status(400).json({ error: 'bad_code' });
       try { const ck = await redis(['GET', 'ysg:bc:' + code]); if (ck) return res.status(200).json(Object.assign({ ok: true, found: true, cached: true }, JSON.parse(ck))); } catch (e) {}
@@ -702,15 +707,17 @@ module.exports = async (req, res) => {
     }
     if (req.method === 'GET') {
       const [flat, settingsRaw] = await Promise.all([redis(['HGETALL', 'ysg:entries']), redis(['GET', 'ysg:settings'])]);
-      const entries = [];
+      let entries = [];
       for (let i = 1; i < (flat || []).length; i += 2) {
         try { entries.push(JSON.parse(flat[i])); } catch (e) {}
       }
+      const total = entries.length, dq = Number(req.query && req.query.days);
+      if (dq > 0 && dq <= 400) { const cut = Date.now() - dq * 86400e3; entries = entries.filter(e => Date.parse(e.ts) >= cut); }
       let settings = null;
       try { settings = settingsRaw ? JSON.parse(settingsRaw) : null; } catch (e) {}
       let cgmInfo = null;
       if (cgmReady()) { try { const m = await redis(['MGET', 'ysg:cgmok', 'ysg:cgmerr']); cgmInfo = { ok: m && m[0] ? Number(m[0]) : null, err: m && m[1] ? JSON.parse(m[1]) : null }; } catch (x) {} }
-      return res.status(200).json({ entries, settings, role, protected: isProtected, cgmReady: cgmReady(), cgmInfo });
+      return res.status(200).json({ entries, settings, role, protected: isProtected, cgmReady: cgmReady(), cgmInfo, total, partial: entries.length < total });
     }
     if (req.method === 'POST') {
       const b = req.body || {};
