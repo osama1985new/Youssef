@@ -1,5 +1,5 @@
 /* Service worker: offline shell + push reminders */
-const CACHE = 'ysg-shell-v3';
+const CACHE = 'ysg-shell-v4';
 const SHELL = ['/', '/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -21,7 +21,11 @@ self.addEventListener('fetch', e => {
       const cache = await caches.open(CACHE);
       try {
         const res = await Promise.race([fetch(req, { cache: 'no-cache' }), timeout(4000)]);
-        if (res && res.ok) cache.put('/', res.clone());
+        if (res && res.ok) {
+          cache.put('/', res.clone());
+          /* keep this page's own stylesheet and script so it also opens offline */
+          try { const t = await res.clone().text(); const m = t.match(/\/app\.(?:js|css)\?v=\w+/g) || []; await Promise.all(m.map(u => cache.match(u).then(h => h || cache.add(u)))); } catch (e) {}
+        }
         return res;
       } catch (err) {
         return (await cache.match('/')) || (await cache.match(req)) || Response.error();
@@ -34,7 +38,14 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req);
-    const net = fetch(req).then(res => { if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()); return res; }).catch(() => null);
+    const net = fetch(req).then(async res => {
+      if (res && (res.ok || res.type === 'opaque')) {
+        await cache.put(req, res.clone());
+        /* drop older versions of app.js / app.css */
+        if (url.origin === location.origin && /^\/app\.(js|css)$/.test(url.pathname)) { for (const k of await cache.keys()) { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) await cache.delete(k); } }
+      }
+      return res;
+    }).catch(() => null);
     return hit || (await net) || Response.error();
   })());
 });
