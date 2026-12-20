@@ -1293,17 +1293,17 @@ function careClearAll(){
 }
 function careClose(){$('#caresheet').hidden=true; document.body.classList.remove('csopen'); careNew={}; pkNew={}; careList()}
 document.addEventListener('click',function(e){
-  var pk=e.target.closest&&e.target.closest('.pkdis'); if(pk){var kk=pk.dataset.pk; pushSave(pushList().filter(function(x){return x.k!==kk})); careSet(careN); careList(); return}
+  var pk=e.target.closest&&e.target.closest('.pkdis'); if(pk){if(!confirm('مسح هذا الإشعار؟'))return; var kk=pk.dataset.pk; pushSave(pushList().filter(function(x){return x.k!==kk})); careSet(careN); careList(); return}
 });
 document.addEventListener('click',function(e){
   var d=e.target.closest&&e.target.closest('.csdis:not(.pkdis)'); if(!d)return;
-  var vis=careVisible(careN), t=vis[+d.dataset.ci]; if(!t)return; var tk=lk(new Date()), o={}; o[careKey(t)]=tk;
+  var vis=careVisible(careN), t=vis[+d.dataset.ci]; if(!t)return; if(!confirm('مسح هذا الإشعار؟'))return; var tk=lk(new Date()), o={}; o[careKey(t)]=tk;
   settings.careDis=Object.assign({},settings.careDis||{},o); careSet(careN); careSync({dis:o});
 });
 document.addEventListener('click',function(e){
   var t=e.target; if(!t.closest)return;
   if(t.closest('#bellbtn')){var o=!$('#caresheet').hidden; if(o)careClose(); else careOpen(); return}
-  if(t.closest('#csall')){careClearAll(); return}
+  if(t.closest('#csall')){if(confirm('مسح جميع الإشعارات؟'))careClearAll(); return}
   if(t.closest('#csclose')||t.id==='cscrim')careClose();
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#caresheet').hidden)careClose()});
