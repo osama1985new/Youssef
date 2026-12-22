@@ -398,7 +398,7 @@ async function refresh(){
   try{
     var seen={}; entries.forEach(function(e){seen[e.id]=1}); var had=entries.length>0;
     var j=await api(); applyServer(j); netErr=false; syncSettingsInputs(); render();
-    if(had){var now=Date.now(), fresh=entries.filter(function(e){var t=Date.parse(e.ts); return !seen[e.id]&&t>now-12*3600e3&&t<now+3600e3}).sort(function(a,b){return Date.parse(a.ts)-Date.parse(b.ts)}); if(fresh.length)nbShow(fresh)}
+    if(had){var now=Date.now(), fresh=entries.filter(function(e){var t=Date.parse(e.ts); return !seen[e.id]&&t>now-12*3600e3&&t<now+3600e3}).sort(function(a,b){return Date.parse(a.ts)-Date.parse(b.ts)}); /* كارت «تسجيل جديد من جهاز آخر» مُلغى بطلب المستخدم */}
   }catch(e){if(mode==='cloud'){netErr=true; renderStore()}}
 }
 (function(){
@@ -502,7 +502,7 @@ async function importBackup(file){
     var data=JSON.parse(await file.text());
     var list=Array.isArray(data)?data:data.entries;
     if(!Array.isArray(list)||!list.length){m.textContent='هذا الملف ليس نسخة احتياطية صحيحة.'; return}
-    if(!confirm('ستتم إضافة '+list.length+' تسجيل (والتسجيلات الموجودة بنفس الرقم ستُحدَّث). هل تكمل؟'))return;
+    if(!(await askC('ستتم إضافة '+list.length+' تسجيل (والتسجيلات الموجودة بنفس الرقم ستُحدَّث). هل تكمل؟','نعم، أكمل','إلغاء')))return;
     if(mode!=='cloud'){m.textContent='يجب أن يكون البرنامج متصلًا بالخادم.'; return}
     var n=0, sk=0;
     for(var i=0;i<list.length;i+=500){
@@ -528,7 +528,7 @@ $('#bksrv').addEventListener('click',async function(){
 });
 $('#bkrest').addEventListener('click',async function(){
   var m=$('#bkmsg'), d=$('#bksel').value; if(!d)return;
-  if(!confirm('سيتم استرجاع نسخة '+$('#bksel').selectedOptions[0].textContent+'. ستُضاف القراءات إلى الموجود، وستُستبدل الإعدادات بإعدادات النسخة. هل تكمل؟'))return;
+  if(!(await askC('سيتم استرجاع نسخة '+$('#bksel').selectedOptions[0].textContent+'. ستُضاف القراءات إلى الموجود، وستُستبدل الإعدادات بإعدادات النسخة. هل تكمل؟','نعم، استرجع','إلغاء')))return;
   var btn=this; btn.disabled=true; m.textContent='جارٍ الاسترجاع…';
   try{var r=await api({action:'restorebk',d:d}); await refresh(); m.textContent='اترجّع '+r.restored+' تسجيل'+(r.settings?' والإعدادات':'')+'.'}
   catch(e){m.textContent='تعذّر استرجاع هذه النسخة.'}
@@ -773,7 +773,7 @@ document.addEventListener('change',function(e){var r=e.target.closest&&e.target.
   else if(e.target.classList.contains('spg')){L[i].g=e.target.value; var hs=r.querySelector('.spt small'); if(hs)hs.textContent=spSub(L[i])}
   else if(e.target.classList.contains('spc')){var pc=Math.round(num(e.target.value)); if(!(pc>0)||pc>1000){L[i].pc=0; delete L[i].base; delete L[i].at} else {var oldL=suppLeft(L[i]); L[i].pc=pc; if(oldL==null){L[i].base=pc; L[i].at=toLocalInput(new Date())}} spSave(L); return}
   else return; spSave(L,true)});
-document.addEventListener('click',function(e){
+document.addEventListener('click',async function(e){
   if(role==='view')return; var b=e.target.closest&&e.target.closest('#suppmgr button'); if(!b)return; if(b.classList.contains('sph')){var hi=Number(b.closest('.spr').dataset.i); _spOpen=(_spOpen===hi?-1:hi); spMgr(); return} var L=JSON.parse(JSON.stringify(suppList()));
   if(b.classList.contains('spb')||b.classList.contains('spm2')||b.classList.contains('spe')){var j=Number(b.closest('.spr').dataset.i), it=L[j]; if(!it)return; if(!(it.pc>0))it.pc=it.u||10; var cur=suppLeft(it);
     if(b.classList.contains('spb')){it.base=(cur||0)+(it.u||10); it.at=toLocalInput(new Date())}
@@ -783,7 +783,7 @@ document.addEventListener('click',function(e){
   if(b.classList.contains('spw')){var q2=L[Number(b.closest('.spr').dataset.i)], w=b.dataset.w; if(!q2)return; var pl=prompt('كم حبة في '+(w==='علبة'?'العلبة':'الشريط')+' الواحد من «'+q2.n+'»؟',String(unW(q2)===w?(q2.u||(w==='علبة'?30:10)):(w==='علبة'?30:10))); if(pl===null)return; var pn=Math.round(num(pl)); if(!(pn>0)||pn>500)return; var cl2=suppLeft(q2); q2.un=w; q2.u=pn; if(cl2!=null){q2.base=cl2; q2.at=toLocalInput(new Date())} spSave(L); return}
   if(b.classList.contains('spu')){var q=L[Number(b.closest('.spr').dataset.i)], uv=prompt('كم حبة في '+(unW(q)==='علبة'?'العلبة':'الشريط')+' الواحد من «'+q.n+'»؟',String(q.u||10)); if(uv===null)return; var un=Math.round(num(uv)); if(!(un>0)||un>500)return; var cl=suppLeft(q); q.u=un; if(cl!=null){q.base=cl; q.at=toLocalInput(new Date())} spSave(L); return}
   if(b.id==='spadd'){if(L.length>=8)return; L.push({k:'s'+Date.now().toString(36).slice(-7),n:'مكمل جديد',g:'',un:'شريط',u:10}); _spOpen=L.length-1; spSave(L); var ins=document.querySelectorAll('#suppmgr .spn'); if(ins.length){var li=ins[ins.length-1]; li.focus(); li.select()}}
-  else if(b.classList.contains('spx')){var i=Number(b.closest('.spr').dataset.i); if(!confirm('حذف «'+L[i].n+'» من القائمة؟ السجلات القديمة تبقى كما هي.'))return; L.splice(i,1); _spOpen=-1; spSave(L.length?L:DEFSUPP.slice())}
+  else if(b.classList.contains('spx')){var i=Number(b.closest('.spr').dataset.i); if(!(await askC('حذف «'+L[i].n+'» من القائمة؟ السجلات القديمة تبقى كما هي.','حذف','إلغاء')))return; L.splice(i,1); _spOpen=-1; spSave(L.length?L:DEFSUPP.slice())}
 });
 function getSupp(){return [].slice.call(document.querySelectorAll('#supp .chip[aria-pressed=true]')).map(function(b){return b.dataset.supp})}
 function suppDoneToday(k){var td=lk(new Date()), ks=(k==='calmag'||k==='d3')?[k,'vit']:[k]; return (typeof entries!=='undefined'?entries:[]).some(function(e){return e.id!==editingId&&(e.supp||[]).some(function(x){return ks.indexOf(x)>=0})&&lk(new Date(e.ts))===td})}
@@ -1336,18 +1336,18 @@ function careClearAll(){
   careSet(careN); careList();
 }
 function careClose(){$('#caresheet').hidden=true; document.body.classList.remove('csopen'); careNew={}; pkNew={}; careList()}
-document.addEventListener('click',function(e){
-  var pk=e.target.closest&&e.target.closest('.pkdis'); if(pk){if(!confirm('مسح هذا الإشعار؟'))return; var kk=pk.dataset.pk; pushSave(pushList().filter(function(x){return x.k!==kk})); careSet(careN); careList(); return}
+document.addEventListener('click',async function(e){
+  var pk=e.target.closest&&e.target.closest('.pkdis'); if(pk){if(!(await askC('مسح هذا الإشعار؟','مسح','إلغاء')))return; var kk=pk.dataset.pk; pushSave(pushList().filter(function(x){return x.k!==kk})); careSet(careN); careList(); return}
 });
-document.addEventListener('click',function(e){
+document.addEventListener('click',async function(e){
   var d=e.target.closest&&e.target.closest('.csdis:not(.pkdis)'); if(!d)return;
-  var vis=careVisible(careN), t=vis[+d.dataset.ci]; if(!t)return; if(!confirm('مسح هذا الإشعار؟'))return; var tk=lk(new Date()), o={}; o[careKey(t)]=tk;
+  var vis=careVisible(careN), t=vis[+d.dataset.ci]; if(!t)return; if(!(await askC('مسح هذا الإشعار؟','مسح','إلغاء')))return; var tk=lk(new Date()), o={}; o[careKey(t)]=tk;
   settings.careDis=Object.assign({},settings.careDis||{},o); careSet(careN); careSync({dis:o});
 });
-document.addEventListener('click',function(e){
+document.addEventListener('click',async function(e){
   var t=e.target; if(!t.closest)return;
   if(t.closest('#bellbtn')){var o=!$('#caresheet').hidden; if(o)careClose(); else careOpen(); return}
-  if(t.closest('#csall')){if(confirm('مسح جميع الإشعارات؟'))careClearAll(); return}
+  if(t.closest('#csall')){if(await askC('مسح جميع الإشعارات؟','مسح الكل','إلغاء'))careClearAll(); return}
   if(t.closest('#csclose')||t.id==='cscrim')careClose();
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#caresheet').hidden)careClose()});
@@ -1525,7 +1525,7 @@ function chartSVG(E,startMs,nDays,label){
 }
 function renderChart(E){
   var t0=midnight(new Date()), svg=chartSVG(E,t0-6*DAY,7,'رسم قراءات السكر في آخر 7 أيام');
-  $('#chart').innerHTML=svg?svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL</p>':'<p class="empty">يظهر الرسم بعد تسجيل قراءتين على الأقل في آخر 7 أيام.</p>';
+  $('#chart').innerHTML=svg?svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL (وقراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+')</p>':'<p class="empty">يظهر الرسم بعد تسجيل قراءتين على الأقل في آخر 7 أيام.</p>';
 }
 
 function rowGroup(sl){return sl==='fast'||sl==='bf_before'||sl==='bf_after'?'bf':sl==='ln_before'||sl==='ln_after'?'ln':sl==='dn_before'||sl==='dn_after'?'dn':sl==='bed'?'bed':'ot'}
@@ -2168,7 +2168,7 @@ function nwMine(){
   [].forEach.call(document.querySelectorAll('.nwul'),function(ul){ul.innerHTML=h});
 }
 function nwRefresh(){persistSettings(); addMyFoodsToDb(); rebuildFoodPick(); nwFillList(); nwMine()}
-document.addEventListener('click',function(e){
+document.addEventListener('click',async function(e){
   var b=e.target.closest('.nwul button[data-a]'); if(!b||role==='view')return;
   if(b.dataset.a==='all'||b.dataset.a==='less'){nwAll=(b.dataset.a==='all'); nwMine(); return}
   var li=b.closest('li'), i=Number(li.dataset.i), L=settings.myFoods||[], m=L[i]; if(!m)return;
@@ -2176,7 +2176,7 @@ document.addEventListener('click',function(e){
   if(a==='edit'){nwEdit=i; nwMine(); var f=document.querySelector('.nwul .en'); if(f)f.focus()}
   else if(a==='cancel'){nwEdit=-1; nwMine()}
   else if(a==='del'){
-    if(!confirm('حذف «'+m.n+'» من أصنافك؟ السجلات القديمة لن تتغير.'))return;
+    if(!(await askC('حذف «'+m.n+'» من أصنافك؟ السجلات القديمة لن تتغير.','حذف','إلغاء')))return;
     var o=settings.foodOv||{}; delete o[m.n]; settings.foodOv=o;
     L.splice(i,1); settings.myFoods=L; nwEdit=-1; nwRefresh(); toast('حُذف '+m.n)
   }else if(a==='save'){
@@ -2234,7 +2234,7 @@ function mmSyncDraft(){
     return Object.assign({},o,{n:r.querySelector('.in').value.trim(),q:r.querySelector('.iq').value,c:c,_x:c===''});
   });
 }
-document.addEventListener('click',function(e){
+document.addEventListener('click',async function(e){
   var b=e.target.closest('.mmgr button'); if(!b||role==='view')return;
   var L=settings.meals||[];
   if(b.dataset.g){mmSyncDraft(); mmD.g=b.dataset.g; mmRender(true); return}
@@ -2242,7 +2242,7 @@ document.addEventListener('click',function(e){
   if(a==='all'||a==='less'){mmAll=(a==='all'); mmRender(true); return}
   if(a==='edit'){mmHost=b.closest('.mmgr'); mmI=Number(b.closest('li').dataset.i); var m=L[mmI]; mmD={n:m.n,g:m.g||'ln',items:JSON.parse(JSON.stringify(m.items||[]))}; mmRender(true)}
   else if(a==='cancel'){mmI=-1; mmD=null; mmRender(true)}
-  else if(a==='del'){var i=Number(b.closest('li').dataset.i); if(!confirm('حذف الوجبة «'+L[i].n+'»؟ السجلات القديمة لن تتغير.'))return; L.splice(i,1); settings.meals=L; persistSettings(); mmRender(true); try{renderPresets(); paintSaved()}catch(_){} toast('حُذفت الوجبة')}
+  else if(a==='del'){var i=Number(b.closest('li').dataset.i); if(!(await askC('حذف الوجبة «'+L[i].n+'»؟ السجلات القديمة لن تتغير.','حذف','إلغاء')))return; L.splice(i,1); settings.meals=L; persistSettings(); mmRender(true); try{renderPresets(); paintSaved()}catch(_){} toast('حُذفت الوجبة')}
   else if(a==='add'){mmSyncDraft(); mmD.items.push({n:'',q:'1',c:'',_x:true}); mmRender(true); var rs=document.querySelectorAll('#mmrows .in'); if(rs.length)rs[rs.length-1].focus()}
   else if(a==='rm'){mmSyncDraft(); var j=Number(b.closest('.mmr').dataset.j); mmD.items.splice(j,1); mmRender(true)}
   else if(a==='save'){
@@ -2694,7 +2694,7 @@ function periodEntries(r){var ka=dayKey(r.a), kb=dayKey(r.b); return prep().filt
 function rangeStats(E){
   var G=E.filter(function(e){return e.glucose!=null}).map(function(e){return e.glucose}), n=G.length;
   if(!n)return null;
-  var avg=G.reduce(function(a,b){return a+b},0)/n, lo=G.filter(function(v){return v<settings.low}).length, hi=G.filter(function(v){return v>settings.high}).length;
+  var avg=G.reduce(function(a,b){return a+b},0)/n, GE=E.filter(function(e){return e.glucose!=null}), lo=GE.filter(function(e){return status(e.glucose,e.slot)[0]==='low'}).length, hi=GE.filter(function(e){return status(e.glucose,e.slot)[0]==='high'}).length;
   var days={}; E.forEach(function(e){if(e.glucose!=null)days[lk(e.d)]=1}); var nd=Math.max(1,Object.keys(days).length);
   var pc=function(x){return Math.round(x/n*100)};
   return {n:n, avg:avg, a1c:Math.round(((avg+46.7)/28.7)*10)/10, inr:pc(n-lo-hi), lo:pc(lo), hi:pc(hi), perDay:n/nd, ok:(n/nd>=3&&n>=20)};
@@ -2770,7 +2770,7 @@ function buildReport(){
   var vals=G.map(function(e){return e.glucose});
   var avg=vals.length?Math.round(vals.reduce(function(a,b){return a+b},0)/vals.length):null;
   var mn=vals.length?Math.min.apply(null,vals):null, mx=vals.length?Math.max.apply(null,vals):null;
-  var lo=vals.filter(function(v){return v<settings.low}).length, hi=vals.filter(function(v){return v>settings.high}).length, okc=vals.length-lo-hi;
+  var lo=G.filter(function(e){return status(e.glucose,e.slot)[0]==='low'}).length, hi=G.filter(function(e){return status(e.glucose,e.slot)[0]==='high'}).length, okc=vals.length-lo-hi;
   var pc=function(n){return vals.length?Math.round(n/vals.length*100)+'%':'—'};
   var dayKeys={}; E.forEach(function(e){dayKeys[lk(e.d)]=1}); var nd=Object.keys(dayKeys).length;
   var apTot=E.reduce(function(s,e){return s+(e.apidra>0?e.apidra:0)},0);
@@ -2930,13 +2930,13 @@ function onSetChange(){
   if(s.bps>0&&s.bpd>0&&(s.bps!==settings.bps||s.bpd!==settings.bpd)){var bdt=s.bodyDate?new Date(s.bodyDate+'T12:00:00'):null; if(!bdt||isNaN(bdt)||bdt>new Date())bdt=new Date(); at.bpLog=(at.bpLog||[]).concat([{t:bdt.toISOString(),s:Math.round(s.bps),d:Math.round(s.bpd)}]).slice(-60); var bk=bpClass(s.bps,s.bpd); setTimeout(function(){toast('سُجّل الضغط '+Math.round(s.bps)+'/'+Math.round(s.bpd)+(bk?' · '+bk.t:''))},1200)}
   settings=Object.assign({},DEFAULTS,at,s); persistSettings(); markDirty(false); render(); toast('حُفظت الإعدادات'); try{bpPaint()}catch(_){} try{mmRender(); nwMine()}catch(_){}
 }
-$('#stripnew').addEventListener('click',function(){
-  if(settings.stripStart&&!confirm('هل تبدأ علبة شرائط جديدة من اليوم؟ سيبدأ العداد من صفر.'))return;
+$('#stripnew').addEventListener('click',async function(){
+  if(settings.stripStart&&!(await askC('هل تبدأ علبة شرائط جديدة من اليوم؟ سيبدأ العداد من صفر.','نعم، ابدأ','إلغاء')))return;
   var n=num($('#sstripn').value); $('#sstripn').value=n>0?String(n):'50'; $('#sstripd').value=toLocalInput(new Date());
   onSetChange();
 });
-$('#needlenew').addEventListener('click',function(){
-  if(settings.needleStart&&!confirm('هل تبدأ علبة أسنان جديدة من اليوم؟ سيبدأ العداد من صفر.'))return;
+$('#needlenew').addEventListener('click',async function(){
+  if(settings.needleStart&&!(await askC('هل تبدأ علبة أسنان جديدة من اليوم؟ سيبدأ العداد من صفر.','نعم، ابدأ','إلغاء')))return;
   var n=num($('#sneedn').value); $('#sneedn').value=n>0?String(n):'100'; $('#sneedd').value=toLocalInput(new Date());
   onSetChange();
 });
@@ -3144,7 +3144,7 @@ function carbReportHTML(E,r){
 function dashCharts(E,r){
   var G=E.filter(function(e){return e.glucose!=null}), h='';
   var svg=chartSVG(E,r.from,r.days,'رسم قراءات السكر في الفترة');
-  if(svg)h+='<div class="dcard"><h3 style="margin-top:0">قراءات السكر على مدار الفترة</h3>'+svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL. اللون: أحمر أقل من الحد، أخضر في المعدل، برتقالي أعلى من الحد.</p></div>';
+  if(svg)h+='<div class="dcard"><h3 style="margin-top:0">قراءات السكر على مدار الفترة</h3>'+svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL (وقراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+'). اللون: أحمر أقل من الحد، أخضر في المعدل، برتقالي أعلى من الحد.</p></div>';
   var sl=[]; SLOTS.forEach(function(s){var v=G.filter(function(e){return e.slot===s[0]}).map(function(e){return e.glucose}); if(v.length)sl.push({l:s[1],v:avgOf(v),n:v.length})});
   if(sl.length)h+='<div class="dcard"><h3 style="margin-top:0">متوسط السكر حسب وقت القياس</h3>'+hbarSVG(sl,'متوسط السكر حسب وقت القياس')+'<p class="cap">المنطقة الخضراء هي المعدل. الرقم بين القوسين عدد القراءات.</p></div>';
   var wd=[]; for(var d=0;d<7;d++){var v2=G.filter(function(e){return e.d.getDay()===d}).map(function(e){return e.glucose}); if(v2.length)wd.push({l:WD[d],v:avgOf(v2),n:v2.length})}
@@ -3161,9 +3161,9 @@ function patterns(E){
   var lowT=settings.low, highT=settings.high, all=avgOf(G.map(function(e){return e.glucose}));
   SLOTS.forEach(function(s){
     var v=G.filter(function(e){return e.slot===s[0]}).map(function(e){return e.glucose}); if(v.length<3)return;
-    var hi=v.filter(function(x){return x>highT}).length, lo=v.filter(function(x){return x<lowT}).length;
-    if(hi>=2&&hi/v.length>=0.4)out.push('قراءات «'+s[1]+'» كانت أعلى من '+highT+' في '+hi+' من '+v.length+' مرة (المتوسط '+Math.round(avgOf(v))+').');
-    if(lo>=2&&lo/v.length>=0.2)out.push('قراءات «'+s[1]+'» كانت أقل من '+lowT+' في '+lo+' من '+v.length+' مرة.');
+    var rg=rngOf(s[0]), hT=rg.hi, lT=rg.lo; var hi=v.filter(function(x){return x>hT}).length, lo=v.filter(function(x){return x<lT}).length;
+    if(hi>=2&&hi/v.length>=0.4)out.push('قراءات «'+s[1]+'» كانت أعلى من '+hT+' في '+hi+' من '+v.length+' مرة (المتوسط '+Math.round(avgOf(v))+').');
+    if(lo>=2&&lo/v.length>=0.2)out.push('قراءات «'+s[1]+'» كانت أقل من '+lT+' في '+lo+' من '+v.length+' مرة.');
   });
   for(var d=0;d<7;d++){
     var W=G.filter(function(e){return e.d.getDay()===d}); if(W.length<3)continue;
@@ -3206,7 +3206,7 @@ function slotName(e){return slotLbl(e)}
 function ansHigh(){
   var tk=lk(new Date()), all=prep().slice().sort(function(a,b){return a.d-b.d}), T=all.filter(function(e){return lk(e.d)===tk&&e.glucose!=null});
   if(!T.length)return {obs:['لم تُسجَّل قراءات سكر اليوم بعد.'],med:MED_DEF};
-  var hi=T.filter(function(e){return e.glucose>settings.high}), obs=[];
+  var hi=T.filter(function(e){return e.glucose>rngOf(e.slot).hi}), obs=[];
   var mx=T.slice().sort(function(a,b){return b.glucose-a.glucose})[0];
   if(!hi.length)return {obs:['لا توجد قراءة اليوم أعلى من '+settings.high+' ('+T.length+' قراءات). أعلى قراءة '+fmt(mx.glucose)+' ('+slotName(mx)+' '+timeStr(mx.d)+').'],med:MED_DEF};
   obs.push('اليوم '+hi.length+' قراءة أعلى من '+settings.high+' من '+T.length+'.');
@@ -3452,7 +3452,7 @@ function rangeNote(){
   var st=$('#rstats'); if(!st)return;
   if(!r){st.innerHTML=''; return}
   var E=periodEntries(r), G=E.filter(function(e){return e.glucose!=null}).map(function(e){return e.glucose}), days={}; E.forEach(function(e){days[lk(e.d)]=1});
-  var lo=G.filter(function(g){return g<settings.low}).length, inr=G.filter(function(g){return g>=settings.low&&g<=settings.high}).length;
+  var GEn=E.filter(function(e){return e.glucose!=null}), inr=GEn.filter(function(e){return status(e.glucose,e.slot)[0]==='ok'}).length;
   var t=[['أيام مسجلة',Object.keys(days).length+' من '+r.days],['قراءات',G.length],['المتوسط',G.length?Math.round(avgOf(G)):'—'],['في المعدل',G.length?Math.round(inr/G.length*100)+'%':'—']];
   st.innerHTML=t.map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'}).join('');
 }
@@ -3587,7 +3587,7 @@ async function buildDoctorPdf(E,r){
       for(i=0;i<n-1;i++){var h=dx[i]/3; cx.bezierCurveTo(sg[i][0]+h,sg[i][1]+t[i]*h,sg[i+1][0]-h,sg[i+1][1]-t[i+1]*h,sg[i+1][0],sg[i+1][1])}
       cx.stroke()});
     cx.fillStyle='#17303B'; P.forEach(function(p){cx.beginPath(); cx.arc(X(p.d.getTime()),Y(p.glucose),P.length>60?1.6:2.6,0,6.2832); cx.fill()});
-    T('من القراءات المسجّلة. المنطقة الخضراء: من '+lo+' إلى '+hi+' mg/dL.',R-4,y+CHH-8,9,400,'#55656f');
+    T('من القراءات المسجّلة. المنطقة الخضراء: من '+lo+' إلى '+hi+' mg/dL (وقراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+').',R-4,y+CHH-8,9,400,'#55656f');
     y+=CHH+8;
   })();
   /* footers */
@@ -3749,13 +3749,23 @@ function startEdit(id){
 }
 $('#editcancel').addEventListener('click',cancelEdit);
 /* gentle check against the doctor's own numbers; it only asks the person to confirm, it never changes or suggests a dose */
+function askC(msg,yes,no){
+  return new Promise(function(res){
+    var ov=document.createElement('div'); ov.className='askov'; ov.dir='rtl'; ov.setAttribute('role','alertdialog'); ov.setAttribute('aria-modal','true');
+    ov.innerHTML='<div class="askc"><p class="askm"></p><div class="aska"><button type="button" class="asky"></button><button type="button" class="askn"></button></div></div>';
+    ov.querySelector('.askm').textContent=msg; ov.querySelector('.asky').textContent=yes||'تأكيد'; ov.querySelector('.askn').textContent=no||'إلغاء';
+    var done=false; function fin(v){if(done)return; done=true; document.removeEventListener('keydown',kd,true); ov.remove(); res(v)}
+    function kd(e){if(e.key==='Escape'){e.preventDefault(); fin(false)}}
+    ov.addEventListener('click',function(e){if(e.target===ov)fin(false)});
+    ov.querySelector('.asky').addEventListener('click',function(){fin(true)});
+    ov.querySelector('.askn').addEventListener('click',function(){fin(false)});
+    document.addEventListener('keydown',kd,true);
+    document.body.appendChild(ov); try{ov.querySelector('.askn').focus()}catch(_){}
+  });
+}
 function doseGuard(g,a,t,ed){
-  var mx=+settings.maxd>0?+settings.maxd:0, now=Date.now();
-  if(a>0&&!(ed&&ed.apidra===a)){
-    var hist=entries.filter(function(e){return e.apidra>0&&now-Date.parse(e.ts)<120*864e5}).map(function(e){return e.apidra}).sort(function(x,y){return x-y});
-    var lim=mx||(hist.length>=10?hist[Math.floor(hist.length*0.95)]*1.5:0);
-    if(lim&&a>lim)return 'جرعة الأبيدرا '+fmt(a)+' '+(mx?'أكبر من أقصى جرعة محددة ('+fmt(mx)+')':'أكبر بكثير من المعتاد عندكم (أكبر جرعة عادية حوالي '+fmt(lim/1.5)+')')+'.';
-  }
+  var mx=+settings.maxd>0?+settings.maxd:0;
+  if(mx&&a>0&&!(ed&&ed.apidra===a)&&a>mx)return 'جرعة الأبيدرا '+fmt(a)+' أكبر من أقصى جرعة محددة ('+fmt(mx)+').';
   if(t>0&&!(ed&&ed.tresiba===t)){
     var tr=fixedDoses(entries).tr;
     if(tr>0&&Math.abs(t-tr)>Math.max(2,tr*0.3))return 'جرعة ترسيبا '+fmt(t)+' تختلف عن جرعتك المعتادة '+fmt(tr)+'.';
@@ -3823,7 +3833,7 @@ $('#f').addEventListener('submit',async function(ev){
     if(trd){err.textContent='جرعة ترسيبا مسجّلة بالفعل لهذا اليوم (الساعة '+timeStr(new Date(trd.ts))+'). لا يمكن تسجيلها مرتين.'; return}
   }
   var gmsg=doseGuard(g,a,t,edE);
-  if(gmsg&&!confirm(gmsg+'\n\nهل الرقم صحيح؟'))return;
+  if(gmsg&&!(await askC(gmsg+'\n\nهل الرقم صحيح؟','نعم، الرقم صحيح','لا، سأراجعه')))return;
   var btn=$('#save'); btn.disabled=true; sndUnlock();
   try{
     if(window.hap)window.hap();

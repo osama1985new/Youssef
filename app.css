@@ -2533,3 +2533,11 @@ body.mgropen #save{display:none}
 .errc{width:min(100%,520px);background:var(--surface);color:var(--ink);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .errc textarea{width:100%;min-height:240px;max-height:55vh;font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--gl-bd,rgba(120,140,150,.35));border-radius:12px;padding:10px;resize:vertical}
 .erra{display:flex;gap:8px}.erra button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--gl-bd,rgba(120,140,150,.35));background:none;color:var(--ink);font:inherit;font-weight:600}
+
+/* RTL confirm dialog (replaces native confirm) */
+.askov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,18,24,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);direction:rtl}
+.askc{width:100%;max-width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line,rgba(127,127,127,.25));border-radius:20px;padding:20px 18px 14px;box-shadow:0 18px 48px rgba(0,0,0,.35);direction:rtl;text-align:right}
+.askm{margin:0 0 16px;font-size:16px;line-height:1.7;white-space:pre-line;text-align:right;direction:rtl}
+.aska{display:flex;gap:10px;flex-direction:row}
+.aska button{flex:1;min-height:46px;border-radius:13px;border:1px solid var(--line,rgba(127,127,127,.3));background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.aska .asky{background:var(--accent);color:var(--on-accent);border-color:transparent}
