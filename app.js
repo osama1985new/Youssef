@@ -353,9 +353,44 @@ function applyServer(j){
   if(j.settings)settings=Object.assign({},DEFAULTS,j.settings,{scale:Array.isArray(j.settings.scale)?j.settings.scale:[]});
   cgmUI();
 }
+/* a calm card at the top when another phone has saved something new */
+var nbItems=[], nbTimer=null, nbEl=null;
+function nbLine(e){
+  var p=[]; if(e.glucose!=null)p.push('سكر '+e.glucose);
+  var sl=''; try{sl=slotLbl(e)}catch(_){} if(sl)p.push(sl);
+  if(e.glucose==null&&e.carbs>0)p.push('كارب '+e.carbs);
+  var s=p.join(' · '), tm=''; try{tm=timeStr(new Date(e.ts)).replace(/\s/g,'\u00A0')}catch(_){}
+  return s+(tm?(s?'\u00A0·\u00A0':'')+tm:'');
+}
+function nbDoses(e){
+  var d=[]; function f(x){return String(+x)}
+  if(e.apidra>0)d.push((e.corr?'جرعة تصحيحية ':'أبيدرا ')+f(e.apidra)+' وحدة');
+  if(e.tresiba>0)d.push('تريسيبا '+f(e.tresiba)+' وحدة');
+  return d;
+}
+function nbHide(){clearTimeout(nbTimer); nbItems=[]; if(nbEl){nbEl.classList.remove('on'); setTimeout(function(){if(nbEl&&!nbEl.classList.contains('on'))nbEl.hidden=true},300)}}
+function nbShow(list){
+  if(!nbEl){
+    nbEl=document.createElement('div'); nbEl.className='nbn'; nbEl.setAttribute('role','status'); nbEl.setAttribute('aria-live','polite'); nbEl.hidden=true;
+    nbEl.innerHTML='<span class="nbi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" opacity="0"/><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><div class="nbt"><b></b><small></small><div class="nbc"></div></div><div class="nba"><button type="button" class="nbv">عرض</button><button type="button" class="nbx" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>';
+    document.body.appendChild(nbEl);
+    nbEl.querySelector('.nbx').addEventListener('click',nbHide);
+    nbEl.querySelector('.nbv').addEventListener('click',function(){nbHide(); go('log')});
+  }
+  nbItems=nbItems.concat(list).slice(-20);
+  var last=nbItems[nbItems.length-1], ds=[]; nbItems.forEach(function(e){ds=ds.concat(nbDoses(e))});
+  nbEl.querySelector('b').textContent=nbItems.length===1?'تسجيل جديد من جهاز آخر':nbItems.length===2?'تسجيلان جديدان من جهاز آخر':nbItems.length+(nbItems.length<=10?' تسجيلات':' تسجيلًا')+' جديدة من جهاز آخر';
+  nbEl.querySelector('small').textContent=nbLine(last);
+  nbEl.querySelector('.nbc').innerHTML=ds.map(function(t){return '<span class="nbd">'+esc(t)+'</span>'}).join('');
+  nbEl.hidden=false; void nbEl.offsetWidth; nbEl.classList.add('on');
+  clearTimeout(nbTimer); nbTimer=setTimeout(nbHide,12000);
+}
 async function refresh(){
-  try{var j=await api(); applyServer(j); netErr=false; syncSettingsInputs(); render()}
-  catch(e){if(mode==='cloud'){netErr=true; renderStore()}}
+  try{
+    var seen={}; entries.forEach(function(e){seen[e.id]=1}); var had=entries.length>0;
+    var j=await api(); applyServer(j); netErr=false; syncSettingsInputs(); render();
+    if(had){var now=Date.now(), fresh=entries.filter(function(e){var t=Date.parse(e.ts); return !seen[e.id]&&t>now-12*3600e3&&t<now+3600e3}).sort(function(a,b){return Date.parse(a.ts)-Date.parse(b.ts)}); if(fresh.length)nbShow(fresh)}
+  }catch(e){if(mode==='cloud'){netErr=true; renderStore()}}
 }
 (function(){
   var y0=null, dy=0, busy=false, el=document.createElement('div'); el.id='ptr'; el.setAttribute('aria-hidden','true'); document.body.appendChild(el);
@@ -1266,7 +1301,7 @@ function careKind(t){
 }
 function careList(){
   var l=$('#cslist'), vis=careVisible(careN), rem=remItems(), nrem=remCount(), PV=pushVisible().slice().reverse(), npv=PV.length;
-  var sub=$('#cssub'); if(sub){var tot=vis.length+nrem+npv; sub.textContent=tot?(tot===1?'إشعار واحد':tot===2?'إشعاران':tot<=10?tot+' إشعارات':tot+' إشعارًا'):''}
+  var sub=$('#cssub'); if(sub){var tot=vis.length+nrem+npv; sub.textContent=''}
   var ca=$('#csall'); if(ca)ca.hidden=!(vis.length+nrem+npv);
   if(!vis.length&&!rem&&!npv){l.innerHTML='<div class="csempty ncempty"><span class="nci k-ok">'+ico('bell')+'</span><b>لا توجد إشعارات</b></div>'; return}
   function card(t,i){var pp=t.split(' · '), tt=pp[0], tm=pp.length>1?pp.slice(1).join(' · '):'', k=careKind(t), nw=!!careNew[t];
@@ -3702,6 +3737,21 @@ function startEdit(id){
   go('add'); render(); setSupp((e.supp||[]).reduce(function(r,x){return r.concat(x==='vit'?['calmag','d3']:[x])},[])); toast('عدّل وبعدين اضغط حفظ التعديل'); [0,120,350].forEach(function(d){setTimeout(function(){var f=$('#f'); if(f)f.scrollIntoView({block:'start'})},d)});
 }
 $('#editcancel').addEventListener('click',cancelEdit);
+/* gentle check against the doctor's own numbers; it only asks the person to confirm, it never changes or suggests a dose */
+function doseGuard(g,a,t,ed){
+  var mx=+settings.maxd>0?+settings.maxd:0, now=Date.now();
+  if(a>0&&!(ed&&ed.apidra===a)){
+    var hist=entries.filter(function(e){return e.apidra>0&&now-Date.parse(e.ts)<120*864e5}).map(function(e){return e.apidra}).sort(function(x,y){return x-y});
+    var lim=mx||(hist.length>=10?hist[Math.floor(hist.length*0.95)]*1.5:0);
+    if(lim&&a>lim)return 'جرعة الأبيدرا '+fmt(a)+' '+(mx?'أكبر من أقصى جرعة محددة ('+fmt(mx)+')':'أكبر بكثير من المعتاد عندكم (أكبر جرعة عادية حوالي '+fmt(lim/1.5)+')')+'.';
+  }
+  if(t>0&&!(ed&&ed.tresiba===t)){
+    var tr=fixedDoses(entries).tr;
+    if(tr>0&&Math.abs(t-tr)>Math.max(2,tr*0.3))return 'جرعة ترسيبا '+fmt(t)+' تختلف عن جرعتك المعتادة '+fmt(tr)+'.';
+  }
+  if(g!=null&&!(ed&&ed.glucose===g)&&(g<40||g>450))return 'قراءة السكر '+g+' خارج النطاق المعتاد.';
+  return '';
+}
 $('#f').addEventListener('submit',async function(ev){
   ev.preventDefault();
   var err=$('#ferr'); err.textContent='';
@@ -3761,6 +3811,8 @@ $('#f').addEventListener('submit',async function(ev){
     var _th=trd?new Date(trd.ts).getHours():0, _nh=d.getHours(), _eve=!settings.tresAm&&(_nh>=16||_nh<4)&&_th>=4&&_th<16; if(_eve)trd=null;
     if(trd){err.textContent='جرعة ترسيبا مسجّلة بالفعل لهذا اليوم (الساعة '+timeStr(new Date(trd.ts))+'). لا يمكن تسجيلها مرتين.'; return}
   }
+  var gmsg=doseGuard(g,a,t,edE);
+  if(gmsg&&!confirm(gmsg+'\n\nهل الرقم صحيح؟'))return;
   var btn=$('#save'); btn.disabled=true; sndUnlock();
   try{
     if(window.hap)window.hap();
@@ -3969,6 +4021,37 @@ start(true);
     var nv=conv(el.value); if(nv!==el.value){el.value=nv; try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}
   },true);
 })();
+/* silent error log: crashes on this phone are kept locally and sent to the server; five quick taps on the app title open it for copying */
+(function(){
+  var KEY='ysg-errs', last='', lastT=0;
+  function ver(){var s=document.querySelector('script[src*="app.js"]'), m=s&&/v=(\w+)/.exec(s.getAttribute('src')||''); return m?m[1]:''}
+  function rec(msg,src){
+    msg=String(msg||'').slice(0,300); if(!msg||/ResizeObserver|^Script error\.?$/.test(msg))return;
+    var it={t:Date.now(),m:msg,s:String(src||'').slice(0,160),v:ver(),u:((navigator.userAgent.match(/OS [\d_]+/)||[''])[0])};
+    try{var a=JSON.parse(localStorage.getItem(KEY)||'[]'); a.push(it); localStorage.setItem(KEY,JSON.stringify(a.slice(-30)))}catch(_){}
+    var k=msg+'|'+it.s; if(k===last&&Date.now()-lastT<600000)return; last=k; lastT=Date.now();
+    try{if(mode==='cloud'&&authed)api({action:'clientlog',m:it.m,s:it.s,v:it.v,u:it.u}).catch(function(){})}catch(_){}
+  }
+  window.addEventListener('error',function(e){rec(e.message,String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno)});
+  window.addEventListener('unhandledrejection',function(e){var r=e.reason; rec('promise: '+((r&&r.message)||r),'')});
+  function fmtT(t){var d=new Date(t),p=function(n){return String(n).padStart(2,'0')}; return p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes())}
+  async function show(){
+    var loc=[],srv=[]; try{loc=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(_){}
+    try{var j=await api(null,'?errlog=1'); srv=j.log||[]}catch(_){}
+    var all=srv.length?srv:loc;
+    var txt=all.length?all.map(function(x){return fmtT(x.t)+' | '+(x.v||'-')+' | '+x.m+(x.s?' | '+x.s:'')+(x.u?' | '+x.u:'')}).join('\n'):'لا توجد أخطاء مسجّلة.';
+    var ov=document.createElement('div'); ov.className='errov';
+    ov.innerHTML='<div class="errc"><b>سجل الأعطال</b><textarea readonly dir="ltr"></textarea><div class="erra"><button type="button" data-a="copy">نسخ</button><button type="button" data-a="close">إغلاق</button></div></div>';
+    var ta=ov.querySelector('textarea'); ta.value=txt; document.body.appendChild(ov);
+    ov.addEventListener('click',function(e){var b=e.target.closest('button'); if(e.target===ov||(b&&b.dataset.a==='close')){ov.remove(); return}
+      if(b&&b.dataset.a==='copy'){ta.select(); try{navigator.clipboard.writeText(ta.value).catch(function(){document.execCommand('copy')})}catch(_){try{document.execCommand('copy')}catch(__){}} b.textContent='تم النسخ'}});
+  }
+  var taps=[]; document.addEventListener('click',function(e){
+    if(!e.target.closest||!e.target.closest('header.top h1'))return;
+    var n=Date.now(); taps=taps.filter(function(t){return n-t<2500}); taps.push(n); if(taps.length>=5){taps=[]; show()}
+  });
+})();
+
 })();
 
 
