@@ -363,24 +363,29 @@ function nbLine(e){
   return s+(tm?(s?'\u00A0·\u00A0':'')+tm:'');
 }
 function nbDoses(e){
-  var d=[]; function f(x){return String(+x)}
-  if(e.apidra>0)d.push((e.corr?'جرعة تصحيحية ':'أبيدرا ')+f(e.apidra)+' وحدة');
-  if(e.tresiba>0)d.push('تريسيبا '+f(e.tresiba)+' وحدة');
+  var d=[];
+  function u(x){x=+x; var s=String(x); if(x===1)return 'وحدة واحدة'; if(x===2)return 'وحدتان'; if(x>=3&&x<=10&&x%1===0)return s+' وحدات'; return s+' وحدة'}
+  if(e.apidra>0)d.push((e.corr?'جرعة تصحيحية: ':'أبيدرا: ')+u(e.apidra));
+  if(e.tresiba>0)d.push('تريسيبا: '+u(e.tresiba));
   return d;
 }
 function nbHide(){clearTimeout(nbTimer); nbItems=[]; if(nbEl){nbEl.classList.remove('on'); setTimeout(function(){if(nbEl&&!nbEl.classList.contains('on'))nbEl.hidden=true},300)}}
 function nbShow(list){
   if(!nbEl){
     nbEl=document.createElement('div'); nbEl.className='nbn'; nbEl.setAttribute('role','status'); nbEl.setAttribute('aria-live','polite'); nbEl.hidden=true;
-    nbEl.innerHTML='<span class="nbi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" opacity="0"/><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><div class="nbt"><b></b><small></small><div class="nbc"></div></div><div class="nba"><button type="button" class="nbv">عرض</button><button type="button" class="nbx" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>';
+    nbEl.innerHTML='<span class="nbi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="M9.5 8.5l1.8 1.8 3.2-3.4"/></svg></span><div class="nbt"><em class="nbe">من جهاز آخر</em><b></b><small></small><div class="nbc"></div></div><div class="nbg" hidden><strong></strong></div><div class="nba"><button type="button" class="nbv">عرض</button><button type="button" class="nbx" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>';
     document.body.appendChild(nbEl);
     nbEl.querySelector('.nbx').addEventListener('click',nbHide);
     nbEl.querySelector('.nbv').addEventListener('click',function(){nbHide(); go('log')});
   }
   nbItems=nbItems.concat(list).slice(-20);
   var last=nbItems[nbItems.length-1], ds=[]; nbItems.forEach(function(e){ds=ds.concat(nbDoses(e))});
-  nbEl.querySelector('b').textContent=nbItems.length===1?'تسجيل جديد من جهاز آخر':nbItems.length===2?'تسجيلان جديدان من جهاز آخر':nbItems.length+(nbItems.length<=10?' تسجيلات':' تسجيلًا')+' جديدة من جهاز آخر';
-  nbEl.querySelector('small').textContent=nbLine(last);
+  var nn=nbItems.length;
+  nbEl.querySelector('b').textContent=nn===1?'أُضيف تسجيل جديد':nn===2?'أُضيف تسجيلان جديدان':nn<=10?'أُضيفت '+nn+' تسجيلات جديدة':'أُضيف '+nn+' تسجيلًا جديدًا';
+  var sm=[], sl0=''; try{sl0=slotLbl(last)}catch(_){} if(sl0)sm.push(sl0); else if(last.glucose==null&&last.carbs>0)sm.push('كارب '+last.carbs);
+  var tm0=''; try{tm0=timeStr(new Date(last.ts)).replace(/\s/g,'\u00A0')}catch(_){} if(tm0)sm.push(tm0);
+  nbEl.querySelector('small').textContent=(nn>1?'آخر تسجيل: ':'')+sm.join('\u00A0·\u00A0');
+  var gb=nbEl.querySelector('.nbg'); if(last.glucose!=null){gb.hidden=false; gb.querySelector('strong').textContent=String(last.glucose); gb.setAttribute('aria-label','قراءة السكر '+last.glucose)} else gb.hidden=true;
   nbEl.querySelector('.nbc').innerHTML=ds.map(function(t){return '<span class="nbd">'+esc(t)+'</span>'}).join('');
   nbEl.hidden=false; void nbEl.offsetWidth; nbEl.classList.add('on');
   clearTimeout(nbTimer); nbTimer=setTimeout(nbHide,12000);
