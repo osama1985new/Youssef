@@ -376,7 +376,16 @@ function nbShow(list){
     nbEl.innerHTML='<span class="nbi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="M9.5 8.5l1.8 1.8 3.2-3.4"/></svg></span><div class="nbt"><em class="nbe">من جهاز آخر</em><b></b><small></small><div class="nbc"></div></div><div class="nbg" hidden><strong></strong></div><div class="nba"><button type="button" class="nbv">عرض</button><button type="button" class="nbx" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>';
     document.body.appendChild(nbEl);
     nbEl.querySelector('.nbx').addEventListener('click',nbHide);
-    nbEl.querySelector('.nbv').addEventListener('click',function(){nbHide(); go('log')});
+    nbEl.querySelector('.nbv').addEventListener('click',function(){
+      var ids=nbItems.map(function(e){return e.id}), id=ids[ids.length-1]; nbHide(); go('log');
+      window._freshId=id; setTimeout(function(){window._freshId=null},4000); try{render()}catch(_){}
+      [60,250,600].forEach(function(d){setTimeout(function(){
+        var b=document.querySelector('.edt[data-id="'+id+'"]'), li=b&&b.closest('li'); if(!li)return;
+        for(var x=li.closest('details');x;x=x.parentElement&&x.parentElement.closest('details'))x.open=true;
+        li.scrollIntoView({block:'center',behavior:d===60?'auto':'smooth'});
+        if(d===250){li.classList.remove('fresh'); void li.offsetWidth; li.classList.add('fresh')}
+      },d)});
+    });
   }
   nbItems=nbItems.concat(list).slice(-20);
   var last=nbItems[nbItems.length-1], ds=[]; nbItems.forEach(function(e){ds=ds.concat(nbDoses(e))});
