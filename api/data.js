@@ -8,7 +8,11 @@ const SUPP_KEYS = ['omega', 'milga', 'calmag', 'd3', 'vit'];
 const SITE_KEYS = ['ab_r', 'ab_l', 'th_r', 'th_l', 'ar_r', 'ar_l'];
 const SLOTS = ['fast','bf_before','bf_after','ln_before','ln_after','dn_before','dn_after','sn','bed','other'];
 
+/* usage meter: counts Redis commands and requests so the monthly free-plan limits can be watched */
+const QUOTA = { cmdLimit: 500000, invLimit: 100000 };   /* Upstash free: 500K commands / month. Vercel Hobby: lowest published figure for invocations. */
+let cmdTotal = 0, reqTotal = 0, cmdFlushed = 0, reqFlushed = 0; const quotaSent = new Set();
 async function redis(args) {
+  cmdTotal++;
   const r = await fetch(REDIS_URL, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + REDIS_TOKEN, 'content-type': 'application/json' },
@@ -600,7 +604,7 @@ async function runCron(host, force) {
   return { sent };
 }
 
-module.exports = async (req, res) => {
+const handler = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!REDIS_URL || !REDIS_TOKEN) return res.status(500).json({ error: 'storage_not_configured' });
   try {
@@ -685,6 +689,11 @@ module.exports = async (req, res) => {
       if (out.name && out.carb100 != null) { try { await redis(['SET', 'ysg:bc:' + code, JSON.stringify(out), 'EX', String(30 * 86400)]); } catch (e) {} }
       return res.status(200).json(Object.assign({ ok: true, found: true }, out));
     }
+    if (req.method === 'GET' && req.query && req.query.errlog !== undefined) {
+      if (role !== 'edit') return res.status(403).json({ error: 'read_only' });
+      const l = (await redis(['LRANGE', 'ysg:errlog', '0', '29'])) || [];
+      return res.status(200).json({ log: l.map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) });
+    }
     /* lightweight read for the phone widget (works with the view PIN). With the continuous sensor on it uses the live Libre value, otherwise the last logged reading. */
     if (req.method === 'GET' && req.query && req.query.last !== undefined) {
       const rec = (await recentEntries(Date.now())).filter(e => e && e.glucose != null && Number.isFinite(Date.parse(e.ts))).sort((x, y) => Date.parse(y.ts) - Date.parse(x.ts));
@@ -721,7 +730,17 @@ module.exports = async (req, res) => {
     }
     if (req.method === 'POST') {
       const b = req.body || {};
-      if (role !== 'edit' && !['vapid', 'subscribe', 'unsubscribe', 'testpush'].includes(b.action)) return res.status(403).json({ error: 'read_only' });
+      if (role !== 'edit' && !['vapid', 'subscribe', 'unsubscribe', 'testpush', 'clientlog'].includes(b.action)) return res.status(403).json({ error: 'read_only' });
+      if (b.action === 'clientlog') {
+        const m = String(b.m || '').slice(0, 300), s = String(b.s || '').slice(0, 160), v = String(b.v || '').slice(0, 20), u = String(b.u || '').slice(0, 40);
+        if (!m) return res.status(400).json({ error: 'bad' });
+        const h = crypto.createHash('sha256').update(m + '|' + s + '|' + v).digest('hex').slice(0, 16);
+        if (await redis(['SET', 'ysg:errseen:' + h, '1', 'NX', 'EX', '600'])) {
+          await redis(['LPUSH', 'ysg:errlog', JSON.stringify({ t: Date.now(), m, s, v, u, r: role })]);
+          await redis(['LTRIM', 'ysg:errlog', '0', '99']);
+        }
+        return res.status(200).json({ ok: true });
+      }
       if (b.action === 'vapid') { const v = await getVapid(); return res.status(200).json({ key: v.pub }); }
       if (b.action === 'subscribe') {
         const ep = b.sub && String(b.sub.endpoint || '');
@@ -845,6 +864,29 @@ module.exports = async (req, res) => {
   } catch (err) {
     return res.status(500).json({ error: 'server_error' });
   }
+};
+
+async function meter(req) {
+  const dc = cmdTotal - cmdFlushed + 1, dr = reqTotal - reqFlushed; cmdFlushed = cmdTotal; reqFlushed = reqTotal;
+  const ym = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 7);
+  const r = await fetch(REDIS_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + REDIS_TOKEN, 'content-type': 'application/json' },
+    body: JSON.stringify(['EVAL', "redis.call('HINCRBY',KEYS[1],'c',ARGV[1]) redis.call('HINCRBY',KEYS[1],'r',ARGV[2]) redis.call('EXPIRE',KEYS[1],5000000) return redis.call('HMGET',KEYS[1],'c','r')", '1', 'ysg:use:' + ym, String(dc), String(dr)]) });
+  const j = await r.json(); if (j.error || !Array.isArray(j.result)) return;
+  const vals = { c: Number(j.result[0]) || 0, r: Number(j.result[1]) || 0 };
+  for (const [m, limit] of [['c', QUOTA.cmdLimit], ['r', QUOTA.invLimit]]) {
+    const pct = Math.floor(vals[m] / limit * 100);
+    const lvl = pct >= 95 ? 95 : pct >= 80 ? 80 : 0; if (!lvl) continue;
+    const key = m + lvl + ym; if (quotaSent.has(key)) continue; quotaSent.add(key);
+    const first = await redis(['SET', 'ysg:sent:quota:' + key, '1', 'NX', 'EX', '3000000']); if (!first) continue;
+    const msg = m === 'c'
+      ? { t: 'اقتراب من حد قاعدة البيانات', b: 'استهلاك Redis وصل ' + pct + '٪ من ' + (limit / 1000) + ' ألف أمر هذا الشهر. راجع لوحة Upstash.' }
+      : { t: 'اقتراب من حد طلبات السيرفر', b: 'عدد الطلبات وصل ' + pct + '٪ من ' + (limit / 1000) + ' ألف طلب هذا الشهر (أقل حد معلن للخطة المجانية). راجع لوحة Vercel.' };
+    await notifyOthers([msg], null, req.headers.host);
+  }
+}
+module.exports = async (req, res) => {
+  reqTotal++;
+  try { await handler(req, res); } finally { try { await meter(req); } catch (e) {} }
 };
 
 module.exports.config = { maxDuration: 30 };
