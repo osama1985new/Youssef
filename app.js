@@ -247,9 +247,12 @@ function normPin(x){return String(x||'').replace(/[\u0660-\u0669]/g,function(c){
 pin=normPin(pin);
 var mealItems=[], shownAlertId=null, syncErr='', role='edit', prot=false;
 
-function status(v){
-  if(v<settings.low)return ['low','منخفض'];
-  if(v>settings.high)return ['high','مرتفع'];
+var FAST_RNG={lo:75,hi:150};
+function rngOf(slot){return slot==='fast'?FAST_RNG:{lo:settings.low,hi:settings.high}}
+function status(v,slot){
+  var r=rngOf(slot);
+  if(v<r.lo)return ['low','منخفض'];
+  if(v>r.hi)return ['high','مرتفع'];
   return ['ok','في المعدل'];
 }
 function prep(){
@@ -259,11 +262,12 @@ function prep(){
 function chkIco(){return '<svg class="ckx" viewBox="0 0 24 24" aria-hidden="true"><circle class="ckc" cx="12" cy="12" r="11"/><path class="ckp" d="M7 12.5l3.2 3.2L17 8.8" pathLength="1"/></svg>'}
 var tt; function toast(m){var el=$('#toast'); var okm=/^(حُفظ|حُفظت|سُجّل|أُضيف|تم)/.test(m); if(okm)el.innerHTML=chkIco()+'<span>'+esc(m)+'</span>'; else el.textContent=m; el.classList.toggle('ok',okm); el.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){el.classList.remove('show')},2800)}
 
-function adviceFor(v){
+function adviceFor(v,slot){
+  var R=rngOf(slot);
   if(v<54)return 'هبوط شديد. اتبع خطة الطبيب للهبوط فورًا، وإن كان الطفل غير واعٍ أو لا يستطيع البلع فاطلب الإسعاف.';
-  if(v<settings.low)return 'اتبع خطة الطبيب للهبوط (كارب سريع) وأعد القياس بعد حوالي 15 دقيقة.';
+  if(v<R.lo)return 'اتبع خطة الطبيب للهبوط (كارب سريع) وأعد القياس بعد حوالي 15 دقيقة.';
   if(v>=300)return 'مرتفع جدًا. اتبع خطة الطبيب (مثل قياس الكيتونات) وتواصل معه إن استمر الارتفاع أو ظهرت أعراض.';
-  if(v>settings.high)return 'اتبع خطة الطبيب للتصحيح، وراجع آخر جرعة أبيدرا، وأعد القياس حسب خطته.';
+  if(v>R.hi)return 'اتبع خطة الطبيب للتصحيح، وراجع آخر جرعة أبيدرا، وأعد القياس حسب خطته.';
   return '';
 }
 
@@ -376,16 +380,7 @@ function nbShow(list){
     nbEl.innerHTML='<span class="nbi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="M9.5 8.5l1.8 1.8 3.2-3.4"/></svg></span><div class="nbt"><em class="nbe">من جهاز آخر</em><b></b><small></small><div class="nbc"></div></div><div class="nbg" hidden><strong></strong></div><div class="nba"><button type="button" class="nbv">عرض</button><button type="button" class="nbx" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>';
     document.body.appendChild(nbEl);
     nbEl.querySelector('.nbx').addEventListener('click',nbHide);
-    nbEl.querySelector('.nbv').addEventListener('click',function(){
-      var ids=nbItems.map(function(e){return e.id}), id=ids[ids.length-1]; nbHide(); go('log');
-      window._freshId=id; setTimeout(function(){window._freshId=null},4000); try{render()}catch(_){}
-      [60,250,600].forEach(function(d){setTimeout(function(){
-        var b=document.querySelector('.edt[data-id="'+id+'"]'), li=b&&b.closest('li'); if(!li)return;
-        for(var x=li.closest('details');x;x=x.parentElement&&x.parentElement.closest('details'))x.open=true;
-        li.scrollIntoView({block:'center',behavior:d===60?'auto':'smooth'});
-        if(d===250){li.classList.remove('fresh'); void li.offsetWidth; li.classList.add('fresh')}
-      },d)});
-    });
+    nbEl.querySelector('.nbv').addEventListener('click',function(){nbHide(); go('log')});
   }
   nbItems=nbItems.concat(list).slice(-20);
   var last=nbItems[nbItems.length-1], ds=[]; nbItems.forEach(function(e){ds=ds.concat(nbDoses(e))});
@@ -1161,10 +1156,10 @@ tickClock(); setInterval(tickClock,15000);
 function renderBanner(E){
   var el=$('#alertbar');
   var gs=E.filter(function(e){return e.glucose!=null}), last=gs[gs.length-1];
-  if(role==='view'||!authed||!last||!(last.glucose<settings.low||last.glucose>settings.high)||Date.now()-last.d.getTime()>6*36e5||lsGet(LS_D,'')===last.id){el.hidden=true; return}
-  var low=last.glucose<settings.low, wasHidden=el.hidden, sev=last.glucose<54;
+  if(role==='view'||!authed||!last||!(last.glucose<rngOf(last.slot).lo||last.glucose>rngOf(last.slot).hi)||Date.now()-last.d.getTime()>6*36e5||lsGet(LS_D,'')===last.id){el.hidden=true; return}
+  var low=last.glucose<rngOf(last.slot).lo, wasHidden=el.hidden, sev=last.glucose<54;
   el.dataset.k=low?'low':'high'; el.classList.toggle('mini',true); el.classList.remove('fade');
-  el.innerHTML='<div><b>'+(low?'سكر منخفض ':'سكر مرتفع ')+fmt(last.glucose)+'</b><span>'+esc(slotLbl(last))+' · '+timeStr(last.d)+'</span>'+(sev?'<p>'+adviceFor(last.glucose)+'</p>':'')+'</div><button type="button" class="x" aria-label="إغلاق" data-dismiss="'+esc(last.id)+'">×</button>';
+  el.innerHTML='<div><b>'+(low?'سكر منخفض ':'سكر مرتفع ')+fmt(last.glucose)+'</b><span>'+esc(slotLbl(last))+' · '+timeStr(last.d)+'</span>'+(sev?'<p>'+adviceFor(last.glucose,last.slot)+'</p>':'')+'</div><button type="button" class="x" aria-label="إغلاق" data-dismiss="'+esc(last.id)+'">×</button>';
   if(wasHidden&&shownAlertId!==last.id){try{if(navigator.vibrate)navigator.vibrate([250,120,250])}catch(e){}}
   shownAlertId=last.id; el.hidden=false;
   /* الشريط الصغير يختفي لوحده بعد 8 ثواني (الهبوط الشديد أقل من 54 يفضل لحد الإغلاق) */
@@ -1435,7 +1430,7 @@ function scrubReg(id,W,H,none,pts){SCR[id]={W:W,H:H,none:none,pts:pts}}
         cx=g.r.left-pr.left+g.ox+best.x*g.sx, cy=g.r.top-pr.top+g.oy+best.y*g.sy, e=best.e;
     a.ln.style.left=cx+'px'; a.ln.style.top=(g.r.top-pr.top)+'px'; a.ln.style.height=g.r.height+'px';
     a.dt.style.left=cx+'px'; a.dt.style.top=cy+'px';
-    var c='var(--'+status(e.glucose)[0]+')'; a.dt.style.background=c;
+    var c='var(--'+status(e.glucose,e.slot)[0]+')'; a.dt.style.background=c;
     var d=e.d, today=d.toDateString()===new Date().toDateString(),
         lab=e.sn?'الحساس':slotLbl(e);
     a.tp.innerHTML='<b>'+e.glucose+'</b><span>'+(today?'':d.toLocaleDateString(LOC,{weekday:'short'})+' ')+timeStr(d)+(lab?' · '+esc(lab):'')+'</span>';
@@ -1468,7 +1463,7 @@ function renderHero(E){
   var gs=E.filter(function(e){return e.glucose!=null});
   var last=gs[gs.length-1];
   var ap=T.reduce(function(s,e){return s+(e.apidra>0?e.apidra:0)},0), tr=T.reduce(function(s,e){return s+(e.tresiba>0?e.tresiba:0)},0);
-  var st=last?status(last.glucose):null;
+  var st=last?status(last.glucose,last.slot):null;
   var trd='';
   try{var pv=gs.length>1?gs[gs.length-2]:null;
     if(last&&pv){var mi=(last.d-pv.d)/6e4;
@@ -1523,7 +1518,7 @@ function chartSVG(E,startMs,nDays,label){
   }
   s+='<g class="cw"><polyline fill="none" stroke="var(--muted)" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round" points="'+pts.map(function(p){return X(p.d.getTime()).toFixed(1)+','+Y(p.glucose).toFixed(1)}).join(' ')+'"/>';
   pts.forEach(function(p,i){
-    var c='var(--'+status(p.glucose)[0]+')', last=i===pts.length-1;
+    var c='var(--'+status(p.glucose,p.slot)[0]+')', last=i===pts.length-1;
     s+='<circle cx="'+X(p.d.getTime()).toFixed(1)+'" cy="'+Y(p.glucose).toFixed(1)+'" r="'+((last||nDays<=14)?(last?5.5:4):3)+'" fill="'+c+'" stroke="var(--surface)" stroke-width="1.5"/>';
   });
   return s+'</g></svg>';
@@ -1629,7 +1624,7 @@ function renderLog(E){
     var sum=[]; if(avg!=null)sum.push('متوسط '+avg); sum.push('أبيدرا '+fmt(ap)+' وحدة'); if(tr>0)sum.push('ترسيبا '+fmt(tr)+' وحدة');
     html+='<details class="day" data-k="'+k+'"'+((openDays[k]!==undefined?openDays[k]:di===0)?' open':'')+'><summary><div class="dsum"><h3>'+dayLong(d)+'</h3></div><span class="dcnt'+(G.length?'':' z')+'">'+G.length+'</span></summary><ul class="rows">'+(G.length?'':'<li class="row"><p class="empty">لا توجد تسجيلات في هذا اليوم</p></li>');
     G.forEach(function(e){
-      var st=e.glucose!=null?status(e.glucose):null, mt=mealText(e,1);
+      var st=e.glucose!=null?status(e.glucose,e.slot):null, mt=mealText(e,1);
       html+='<li class="row g-'+rowGroup(e.slot)+(ketOnly(e)?' ketrow':(e.corr&&e.apidra>0)?' corrrow':'')+((e.sn||e.note==='تسجيل تلقائي من الحساس')?' autorow':'')+(window._freshId&&e.id===window._freshId?' fresh':'')+'"><div class="when"><b'+(ketOnly(e)?' class="ketb"':(e.corr&&e.apidra>0)?' class="corrb"':'')+'>'+esc((e.corr&&e.apidra>0&&!ketOnly(e))?'جرعة تصحيحية':slotLbl(e))+'</b><span>'+timeStr(e.d)+'</span></div>'+
         (st&&!(e.corr&&e.apidra>0&&!ketOnly(e))?'<div class="val"><span class="gnum"><b>'+fmt(e.glucose)+'</b><small>mg/dL</small></span><span class="tag '+st[0]+'">'+st[1]+'</span></div>':'')+
         '<div class="doses">'+(e.apidra>0?'<span class="dose a">'+ico('syr')+'أبيدرا '+fmt(e.apidra)+' وحدة</span>':'')+(e.corr&&e.apidra>0?'<span class="dose c">جرعة تصحيح (دون طعام)</span>':'')+(e.tresiba>0?'<span class="dose t">'+ico((e.d.getHours()>=4&&e.d.getHours()<15)?'syr':'moon')+'ترسيبا '+fmt(e.tresiba)+' وحدة</span>':'')+'</div>'+
@@ -1685,10 +1680,11 @@ function renderStore(){
 function gmsg(){
   var el=$('#gmsg'), v=num($('#g').value);
   if(v==null||isNaN(v)||v<=0){el.textContent=''; el.className='msg'; return}
-  var s=status(v);
+  var sl=''; try{sl=curSlot()}catch(_){}
+  var s=status(v,sl), R=rngOf(sl);
   if(s[0]==='ok'){el.textContent='في المعدل.'; el.className='msg ok'; return}
   el.className='msg '+s[0];
-  el.innerHTML='<b>تنبيه: '+(s[0]==='low'?'أقل من '+settings.low:'أعلى من '+settings.high)+'.</b> '+adviceFor(v);
+  el.innerHTML='<b>تنبيه: '+(s[0]==='low'?'أقل من '+R.lo:'أعلى من '+R.hi)+'.</b> '+adviceFor(v,sl);
 }
 
 /* ---------- meal items ---------- */
@@ -2650,13 +2646,13 @@ function updateCalc(){
   var nt=$('#mnote'); if(nt)nt.hidden=!has;
   $('#icrbox').hidden=!(has&&settings.carbMode&&!icr);
   var afterSlot=slot.indexOf('_after')>0;
-  var hiG=g!=null&&g>settings.high;
+  var hiG=g!=null&&g>rngOf(slot).hi;
   var fixedM=!settings.carbMode;
   $('#a').placeholder='0';
   el.hidden=isSnack()||imode!=='meal';
   if(!(before&&(has||fixedM))&&!hiG){el.innerHTML=''; return}
   var h='<div class="calc"><p class="eyebrow">'+(fixedM?'الجرعة الثابتة المحدّدة من الطبيب':'أبيدرا المقترحة')+'</p>';
-  if(g!=null&&g>0&&g<settings.low){
+  if(g!=null&&g>0&&g<rngOf(slot).lo){
     h+='<div class="guide low"><b>القراءة منخفضة ('+fmt(g)+')</b><ul><li>اتبع خطة الطبيب للهبوط وأعد القياس بعد حوالي 15 دقيقة.</li></ul></div></div>';
     el.innerHTML=h; return;
   }
@@ -2825,14 +2821,15 @@ function buildReport(){
   weeks.forEach(function(ws,wn){
     var all=[]; ws.forEach(function(k){all=all.concat(byDay[k])});
     var gl=all.filter(function(e){return e.glucose!=null}).map(function(e){return e.glucose});
-    var lo=gl.filter(function(v){return status(v)[0]==='low'}).length, hi=gl.filter(function(v){return status(v)[0]==='high'}).length;
+    var gE=all.filter(function(e){return e.glucose!=null});
+    var lo=gE.filter(function(e){return status(e.glucose,e.slot)[0]==='low'}).length, hi=gE.filter(function(e){return status(e.glucose,e.slot)[0]==='high'}).length;
     var rng=ws.length>1?dayLong(byDay[ws[0]][0].d)+' إلى '+dayLong(byDay[ws[ws.length-1]][0].d):dayLong(byDay[ws[0]][0].d);
     h+='<details class="wk"'+(wn===weeks.length-1?' open':'')+'><summary><b>'+rng+'</b><span class="wks">متوسط '+(gl.length?Math.round(gl.reduce(function(x,y){return x+y},0)/gl.length):'—')+' · واطي '+lo+' · عالي '+hi+'</span></summary>';
     ws.forEach(function(k){
       var G2=byDay[k];
       h+='<div class="daybox"><div class="dayh">'+dlog(G2[0].d)+'</div><div class="tw"><table class="dtab"><thead><tr><th>الوقت</th><th>السكر</th><th>أبيدرا</th><th>ترسيبا</th></tr></thead><tbody>';
       G2.forEach(function(e){
-        var st=e.glucose!=null?status(e.glucose)[0]:'', mark=st==='low'?' ↓':st==='high'?' ↑':'';
+        var st=e.glucose!=null?status(e.glucose,e.slot)[0]:'', mark=st==='low'?' ↓':st==='high'?' ↑':'';
         var extra=[mealText(e),e.corr&&e.apidra>0?'جرعة تصحيح (دون طعام)':'',e.ketT?ketText(e):'',e.note||''].filter(Boolean).join(' · ');
         h+='<tr><td>'+timeStr(e.d)+' <small>'+esc(slotLbl(e))+'</small></td><td class="'+st+'">'+(e.glucose!=null?fmt(e.glucose)+mark:'')+'</td><td>'+(e.apidra>0?fmt(e.apidra)+'<small class="dtm">'+timeStr(e.d)+'</small>':'')+'</td><td>'+(e.tresiba>0?fmt(e.tresiba)+'<small class="dtm">'+(e.tresibaTime?hm(e.tresibaTime):timeStr(e.d))+'</small>':'')+'</td></tr>'+(extra?'<tr class="xr"><td colspan="4">'+esc(extra)+'</td></tr>':'');
       });
@@ -3546,7 +3543,7 @@ async function buildDoctorPdf(E,r){
     T(ld.toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'}),R-8,y+hc/2+11,12.5,400,'#3F505A');
     /* readings chips, right to left */
     reads.forEach(function(e,i){
-      var col=i%PER, row=Math.floor(i/PER), x=R-C1-4-(col+1)*CH_W-col*GAP, yy=y+4+row*(CH_H+GAP), st=status(e.glucose)[0];
+      var col=i%PER, row=Math.floor(i/PER), x=R-C1-4-(col+1)*CH_W-col*GAP, yy=y+4+row*(CH_H+GAP), st=status(e.glucose,e.slot)[0];
       var bg=st==='low'?'#FBE3E1':st==='high'?'#FCEBD3':'#E6F4EC', fg=st==='low'?'#B3261E':st==='high'?'#A85A00':'#1E7F47';
       rr(x,yy,CH_W,CH_H,6,bg);
       var vt=String(e.glucose)+(st==='low'?'↓':st==='high'?'↑':''), vf=19; cx.font='700 '+vf+'px '+FF; while(vf>12&&cx.measureText(vt).width>CH_W-5){vf-=.5; cx.font='700 '+vf+'px '+FF} T(vt,x+CH_W/2,yy+16,vf,700,fg,'center');
@@ -3677,7 +3674,7 @@ function buildXlsx(E,r){
     var sum=[dlog(G[0].d)]; if(gs.length)sum.push('متوسط السكر '+Math.round(avgOf(gs))); sum.push('أبيدرا '+fmt(ap)+' وحدة'); if(tr>0)sum.push('ترسيبا '+fmt(tr)+' وحدة');
     pushRow([cell(0,sum.join('   |   '),2)].concat(Array.apply(null,Array(NC-1)).map(function(_,i){return cell(i+1,'',2)})),22); merges.push('A'+ri+':'+col(NC-1)+ri);
     G.forEach(function(e){
-      var st=e.glucose!=null?status(e.glucose)[0]:'', gst=st==='low'?5:st==='high'?6:4;
+      var st=e.glucose!=null?status(e.glucose,e.slot)[0]:'', gst=st==='low'?5:st==='high'?6:4;
       pushRow([cell(0,(function(x){return pad(x.getDate())+'/'+pad(x.getMonth()+1)+'/'+x.getFullYear()})(new Date(e.d.getTime()-SHIFT)),3),cell(1,timeStr(e.d),3),cell(2,slotLbl(e),3),
         cell(3,e.glucose==null?'':e.glucose,gst),cell(4,e.apidra>0?e.apidra:'',4),cell(5,e.tresiba>0?e.tresiba:'',4),
         cell(6,(e.meal||[]).map(function(m){return m.n+(m.u?' — '+qtxt(m.q,m.u):(m.q!==1?' ×'+fmt(m.q):''))+(m.x===1?' (كارب غير معروف)':m.x===2?' (كارب غير مؤكد)':'')}).join(' + '),9),cell(7,e.cx?(e.carbs>0?e.carbs+'+ (ناقص)':'ناقص'):(e.carbs>0?e.carbs:''),4),
