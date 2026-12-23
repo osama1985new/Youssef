@@ -1510,6 +1510,10 @@ function chartSVG(E,startMs,nDays,label){
     s+='<line x1="'+pl+'" y1="'+Y(v)+'" x2="'+(W-pr)+'" y2="'+Y(v)+'" stroke="var(--muted)" stroke-opacity=".55" stroke-dasharray="3 3"/>';
     s+='<text x="'+(pl-6)+'" y="'+(Y(v)+3.5)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+v+'</text>';
   });
+  if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){
+    s+='<line x1="'+pl+'" y1="'+Y(FAST_RNG.hi)+'" x2="'+(W-pr)+'" y2="'+Y(FAST_RNG.hi)+'" stroke="#3B82A0" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/>';
+    s+='<text x="'+(W-pr-2)+'" y="'+(Y(FAST_RNG.hi)-3)+'" text-anchor="end" font-size="9" font-weight="600" fill="#3B82A0">حد الصائم '+FAST_RNG.hi+'</text>';
+  }
   var lstep=nDays<=7?1:Math.ceil(nDays/8);
   for(var k2=0;k2<nDays;k2+=lstep){
     var mid=startMs+k2*DAY+DAY/2, dd=new Date(mid);
@@ -3058,6 +3062,10 @@ function curveSVG(E,r){
   }
   s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(hi)+'" y2="'+Y(hi)+'" style="stroke:#E0A030" stroke-width="1.4" stroke-dasharray="4 3"/>';
   s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(lo)+'" y2="'+Y(lo)+'" style="stroke:#D9534F" stroke-width="1.4" stroke-dasharray="4 3"/>';
+  if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){
+    s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(FAST_RNG.hi)+'" y2="'+Y(FAST_RNG.hi)+'" stroke="#3B82A0" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/>';
+    s+='<text x="'+(W-pr-2)+'" y="'+(Y(FAST_RNG.hi)-3)+'" text-anchor="end" font-size="9" font-weight="600" fill="#3B82A0">حد الصائم '+FAST_RNG.hi+'</text>';
+  }
   var nD=r.days, ls=nD<=7?1:Math.ceil(nD/8);
   for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid), lab=nD<=7?dd.toLocaleDateString(LOC,{weekday:'short'}):(dd.getDate()+'/'+(dd.getMonth()+1));
     s+='<line x1="'+X(r.from+k*DAY)+'" x2="'+X(r.from+k*DAY)+'" y1="'+(H-pb)+'" y2="'+(H-pb+4)+'" stroke="var(--muted)" stroke-opacity=".6"/><text x="'+X(mid)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+lab+'</text>'}
@@ -3575,6 +3583,7 @@ async function buildDoctorPdf(E,r){
     cx.fillStyle='#E6F4EC'; cx.fillRect(L,Y(hi),Rr-L,Y(lo)-Y(hi));
     cx.lineWidth=0.6; for(var v=Math.ceil(yMin/50)*50;v<=yMax;v+=50){cx.strokeStyle='#D9E2E7'; cx.beginPath(); cx.moveTo(L,Y(v)); cx.lineTo(Rr,Y(v)); cx.stroke(); T(String(v),L-5,Y(v),8.5,400,'#55656f','right')}
     cx.lineWidth=1.1; cx.setLineDash([4,3]); cx.strokeStyle='#E0A030'; cx.beginPath(); cx.moveTo(L,Y(hi)); cx.lineTo(Rr,Y(hi)); cx.stroke(); cx.strokeStyle='#D9534F'; cx.beginPath(); cx.moveTo(L,Y(lo)); cx.lineTo(Rr,Y(lo)); cx.stroke(); cx.setLineDash([]);
+    if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){cx.lineWidth=1.1; cx.setLineDash([1.5,3]); cx.lineCap='round'; cx.strokeStyle='#3B82A0'; cx.beginPath(); cx.moveTo(L,Y(FAST_RNG.hi)); cx.lineTo(Rr,Y(FAST_RNG.hi)); cx.stroke(); cx.setLineDash([]); T('حد الصائم '+FAST_RNG.hi,Rr-3,Y(FAST_RNG.hi)-6,8,600,'#3B82A0','right')}
     var nD=r.days, ls=nD<=7?1:Math.ceil(nD/8);
     for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid-SHIFT), lab=nD<=7?dd.toLocaleDateString(LOC,{weekday:'short'}):(dd.getDate()+'/'+(dd.getMonth()+1));
       cx.strokeStyle='#98A6AE'; cx.beginPath(); cx.moveTo(X(r.from+k*DAY),Bt); cx.lineTo(X(r.from+k*DAY),Bt+4); cx.stroke(); T(lab,X(mid),Bt+14,8.5,400,'#55656f','center')}
