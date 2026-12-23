@@ -1409,11 +1409,11 @@ function doctorNotes(E){
   if(notes.length)h+='<h3>ملاحظات من التسجيلات</h3><p class="cap">ملاحظات حسابية من التسجيلات فقط، وليست تعليمات علاجية.</p><ul>'+notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join('')+'</ul>';
   return h;
 }
-function heroGauge(g){
-  var lo=40, hi=300, cw=9, iw=100-2*cw, c=function(v){return cw+Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*iw},
-      a=c(settings.low), b=c(settings.high), m=g<lo?cw/2:g>hi?100-cw/2:c(g);
+function heroGauge(g,slot){
+  var R=rngOf(slot), lo=40, hi=300, cw=9, iw=100-2*cw, c=function(v){return cw+Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*iw},
+      a=c(R.lo), b=c(R.hi), m=g<lo?cw/2:g>hi?100-cw/2:c(g);
   return '<div class="gauge" aria-hidden="true"><div class="gz"><i class="ex l" style="width:'+cw+'%"></i><i class="l" style="width:'+(a-cw)+'%"></i><i class="o" style="width:'+(b-a)+'%"></i><i class="h" style="width:'+(100-cw-b)+'%"></i><i class="ex h" style="width:'+cw+'%"></i></div><b class="gm" style="left:'+m+'%"></b></div>'+
-    '<div class="gl"><span style="left:'+cw+'%">'+lo+'</span><span style="left:'+a+'%">'+settings.low+'</span><span style="left:'+b+'%">'+settings.high+'</span><span style="left:'+(100-cw)+'%">'+hi+'</span></div>';
+    '<div class="gl"><span style="left:'+cw+'%">'+lo+'</span><span style="left:'+a+'%">'+R.lo+'</span><span style="left:'+b+'%">'+R.hi+'</span><span style="left:'+(100-cw)+'%">'+hi+'</span></div>';
 }
 var SCR={};
 function scrubReg(id,W,H,none,pts){SCR[id]={W:W,H:H,none:none,pts:pts}}
@@ -1475,7 +1475,7 @@ function renderHero(E){
   h.innerHTML=
     '<div class="hero-top"><div><p class="eyebrow">آخر قراءة</p><p class="big"><span class="num">'+(last?fmt(last.glucose):'—')+'</span><span class="unit">mg/dL</span>'+trd+'</p></div>'+
     (st?'<span class="pill '+st[0]+'">'+st[1]+'</span>':'')+'</div>'+
-    '<p class="meta">'+(last?esc(slotLbl(last))+' · '+relDay(last.d)+' '+timeStr(last.d):'سجّل أول قراءة من النموذج أدناه.')+'</p>'+(last?heroGauge(last.glucose)+heroSpark(E):'')+
+    '<p class="meta">'+(last?esc(slotLbl(last))+' · '+relDay(last.d)+' '+timeStr(last.d):'سجّل أول قراءة من النموذج أدناه.')+'</p>'+(last?heroGauge(last.glucose,last.slot)+heroSpark(E):'')+
     '<div class="tiles"><div class="a"><span>وحدات أبيدرا اليوم</span><b>'+fmt(ap)+'</b></div><div class="t"><span>وحدات ترسيبا اليوم</span><b>'+fmt(tr)+'</b></div><div class="r"><span>عدد قراءات اليوم</span><b>'+gs.filter(function(e){return lk(e.d)===tk}).length+'</b></div></div>'+(suppToday(T)?'<p class="suppline">'+suppToday(T)+'</p>':'');
   try{var nm=h.querySelector('.num'), nv=last?Number(last.glucose):null;
     if(nm&&nv!=null&&window._heroPrev!=null&&window._heroPrev!==nv&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
