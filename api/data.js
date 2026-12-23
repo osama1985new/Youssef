@@ -713,7 +713,7 @@ const handler = async (req, res) => {
           }
         } catch (e) { /* fall back to the last logged reading */ }
       }
-      return res.status(200).json({ ok: true, last, prev, series, src, tr, low: Number(st.low) || 90, high: Number(st.high) || 250, now: nowT });
+      return res.status(200).json({ ok: true, last, prev, series, src, tr, low: Number(st.low) || 90, high: Number(st.high) || 250, fastLow: Number(st.fastLow) || 75, fastHigh: Number(st.fastHigh) || 150, now: nowT });
     }
     if (req.method === 'GET') {
       const [flat, settingsRaw] = await Promise.all([redis(['HGETALL', 'ysg:entries']), redis(['GET', 'ysg:settings'])]);
