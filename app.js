@@ -3000,7 +3000,8 @@ function reportInfo(){
 }
 function tirTiles(S){
   var n=S.n, p=function(k){return S.c[k]/n*100}, f=function(x){var v=Math.round(x*10)/10; return fmt(v)+'%'};
-  var T=[['TIR','بين 70 و180',p('ok'),'#1E7F47'],['TBR','أقل من 70',p('lo')+p('vl'),'#C2412F'],['TAR','أعلى من 180',p('hi')+p('vh'),'#B7650A']];
+  var G='#1E7F47', O='#B7650A', R='#C2412F', tir=p('ok'), tbr=p('lo')+p('vl'), tar=p('hi')+p('vh');
+  var T=[['TIR','بين 70 و180',tir,tir>=70?G:tir>=50?O:R],['TBR','أقل من 70',tbr,tbr<4?G:tbr<8?O:R],['TAR','أعلى من 180',tar,tar<25?G:tar<40?O:R]];
   return '<div class="tirt">'+T.map(function(t){return '<div style="--tc:'+t[3]+'"><em>'+t[0]+'</em><b>'+f(t[2])+'</b><span>'+t[1]+'</span></div>'}).join('')+'</div>';
 }
 function controlPanel(E){
