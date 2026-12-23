@@ -4076,13 +4076,17 @@ start(true);
     ov.addEventListener('click',function(e){var b=e.target.closest('button'); if(e.target===ov||(b&&b.dataset.a==='close')){ov.remove(); return}
       if(b&&b.dataset.a==='copy'){ta.select(); try{navigator.clipboard.writeText(ta.value).catch(function(){document.execCommand('copy')})}catch(_){try{document.execCommand('copy')}catch(__){}} b.textContent='تم النسخ'}});
   }
-  var lpT=null;
+  var lpT=null, lpX=0, lpY=0;
   function lpOff(){if(lpT){clearTimeout(lpT); lpT=null}}
-  document.addEventListener('pointerdown',function(e){
-    if(!e.target.closest||!e.target.closest('header.top .logo'))return;
-    lpOff(); lpT=setTimeout(function(){lpT=null; try{if(navigator.vibrate)navigator.vibrate(15)}catch(_){} show()},900);
-  });
-  ['pointerup','pointercancel','pointermove','scroll'].forEach(function(t){document.addEventListener(t,lpOff,true)});
+  function lpOn(x,y){lpOff(); lpX=x; lpY=y; lpT=setTimeout(function(){lpT=null; try{if(navigator.vibrate)navigator.vibrate(15)}catch(_){} show()},650)}
+  function onLogo(e){return e.target&&e.target.closest&&e.target.closest('header.top .logo')}
+  /* touch: يتحمّل رعشة الإصبع الصغيرة، ويلغي فقط عند التحريك الفعلي أو رفع الإصبع */
+  document.addEventListener('touchstart',function(e){if(!onLogo(e)||!e.touches[0])return; lpOn(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+  document.addEventListener('touchmove',function(e){if(!lpT||!e.touches[0])return; if(Math.abs(e.touches[0].clientX-lpX)>14||Math.abs(e.touches[0].clientY-lpY)>14)lpOff()},{passive:true});
+  document.addEventListener('touchend',lpOff,true);
+  /* mouse (الكمبيوتر) */
+  document.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'||!onLogo(e))return; lpOn(e.clientX,e.clientY)});
+  document.addEventListener('pointerup',function(e){if(e.pointerType==='mouse')lpOff()},true);
   document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('header.top .logo'))e.preventDefault()});
 })();
 
