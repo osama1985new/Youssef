@@ -2543,6 +2543,6 @@ body.mgropen #save{display:none}
 .aska .asky{background:var(--accent);color:var(--on-accent);border-color:transparent}
 
 /* حد الصائم في الرسوم */
-.fsline{stroke:#2F6F8F}
+.fsline{stroke:#2F6F8F;stroke-opacity:.55}
 .fsl{fill:#2F6F8F}
-@media (prefers-color-scheme: dark){.fsline{stroke:#8FD0EA}.fsl{fill:#8FD0EA}}
+@media (prefers-color-scheme: dark){.fsline{stroke:#8FD0EA;stroke-opacity:.5}.fsl{fill:#8FD0EA}}
