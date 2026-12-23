@@ -1517,7 +1517,7 @@ function chartSVG(E,startMs,nDays,label){
   var lstep=nDays<=7?1:Math.ceil(nDays/8);
   for(var k2=0;k2<nDays;k2+=lstep){
     var mid=startMs+k2*DAY+DAY/2, dd=new Date(mid);
-    var lab=nDays<=7?dd.toLocaleDateString(LOC,{weekday:'short'}):(dd.getDate()+'/'+(dd.getMonth()+1));
+    var lab=nDays<=7?WD[dd.getDay()]:(dd.getDate()+'/'+(dd.getMonth()+1));
     s+='<text x="'+X(mid)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+lab+'</text>';
   }
   s+='<g class="cw"><polyline fill="none" stroke="var(--muted)" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round" points="'+pts.map(function(p){return X(p.d.getTime()).toFixed(1)+','+Y(p.glucose).toFixed(1)}).join(' ')+'"/>';
@@ -3067,7 +3067,7 @@ function curveSVG(E,r){
     s+='<text class="fsl" x="'+(pl-6)+'" y="'+(Y(FAST_RNG.hi)+3.2)+'" text-anchor="end" font-size="9.5" font-weight="700">صائم\u00A0'+FAST_RNG.hi+'</text>';
   }
   var nD=r.days, ls=nD<=7?1:Math.ceil(nD/8);
-  for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid), lab=nD<=7?dd.toLocaleDateString(LOC,{weekday:'short'}):(dd.getDate()+'/'+(dd.getMonth()+1));
+  for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid), lab=nD<=7?WD[dd.getDay()]:(dd.getDate()+'/'+(dd.getMonth()+1));
     s+='<line x1="'+X(r.from+k*DAY)+'" x2="'+X(r.from+k*DAY)+'" y1="'+(H-pb)+'" y2="'+(H-pb+4)+'" stroke="var(--muted)" stroke-opacity=".6"/><text x="'+X(mid)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+lab+'</text>'}
   /* smooth line (monotone cubic); a gap of more than 14 h starts a new segment */
   var segs=[], cur=[]; P.forEach(function(p,i){ if(i&&p.d-P[i-1].d>14*36e5){segs.push(cur); cur=[]} cur.push([X(p.d.getTime()),Y(p.glucose)]) }); segs.push(cur);
@@ -3585,7 +3585,7 @@ async function buildDoctorPdf(E,r){
     cx.lineWidth=1.1; cx.setLineDash([4,3]); cx.strokeStyle='#E0A030'; cx.beginPath(); cx.moveTo(L,Y(hi)); cx.lineTo(Rr,Y(hi)); cx.stroke(); cx.strokeStyle='#D9534F'; cx.beginPath(); cx.moveTo(L,Y(lo)); cx.lineTo(Rr,Y(lo)); cx.stroke(); cx.setLineDash([]);
     if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){cx.lineWidth=1; cx.setLineDash([1.5,3.5]); cx.lineCap='round'; cx.strokeStyle='rgba(47,111,143,.6)'; cx.beginPath(); cx.moveTo(L,Y(FAST_RNG.hi)); cx.lineTo(Rr,Y(FAST_RNG.hi)); cx.stroke(); cx.setLineDash([]); T('صائم\u00A0'+FAST_RNG.hi,L-5,Y(FAST_RNG.hi),8,700,'#2F6F8F','right')}
     var nD=r.days, ls=nD<=7?1:Math.ceil(nD/8);
-    for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid-SHIFT), lab=nD<=7?dd.toLocaleDateString(LOC,{weekday:'short'}):(dd.getDate()+'/'+(dd.getMonth()+1));
+    for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid-SHIFT), lab=nD<=7?WD[dd.getDay()]:(dd.getDate()+'/'+(dd.getMonth()+1));
       cx.strokeStyle='#98A6AE'; cx.beginPath(); cx.moveTo(X(r.from+k*DAY),Bt); cx.lineTo(X(r.from+k*DAY),Bt+4); cx.stroke(); T(lab,X(mid),Bt+14,8.5,400,'#55656f','center')}
     var segs=[], cur=[]; P.forEach(function(p,i){ if(i&&p.d-P[i-1].d>14*36e5){segs.push(cur); cur=[]} cur.push([X(p.d.getTime()),Y(p.glucose)]) }); segs.push(cur);
     cx.strokeStyle='#17303B'; cx.lineWidth=1.8; cx.lineJoin='round'; cx.lineCap='round';
@@ -4051,7 +4051,7 @@ start(true);
     var nv=conv(el.value); if(nv!==el.value){el.value=nv; try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}
   },true);
 })();
-/* silent error log: crashes on this phone are kept locally and sent to the server; five quick taps on the app title open it for copying */
+/* silent error log: crashes on this phone are kept locally and sent to the server; a long press (about one second) on the app icon in the header opens it for copying */
 (function(){
   var KEY='ysg-errs', last='', lastT=0;
   function ver(){var s=document.querySelector('script[src*="app.js"]'), m=s&&/v=(\w+)/.exec(s.getAttribute('src')||''); return m?m[1]:''}
@@ -4076,10 +4076,14 @@ start(true);
     ov.addEventListener('click',function(e){var b=e.target.closest('button'); if(e.target===ov||(b&&b.dataset.a==='close')){ov.remove(); return}
       if(b&&b.dataset.a==='copy'){ta.select(); try{navigator.clipboard.writeText(ta.value).catch(function(){document.execCommand('copy')})}catch(_){try{document.execCommand('copy')}catch(__){}} b.textContent='تم النسخ'}});
   }
-  var taps=[]; document.addEventListener('click',function(e){
-    if(!e.target.closest||!e.target.closest('header.top h1'))return;
-    var n=Date.now(); taps=taps.filter(function(t){return n-t<2500}); taps.push(n); if(taps.length>=5){taps=[]; show()}
+  var lpT=null;
+  function lpOff(){if(lpT){clearTimeout(lpT); lpT=null}}
+  document.addEventListener('pointerdown',function(e){
+    if(!e.target.closest||!e.target.closest('header.top .logo'))return;
+    lpOff(); lpT=setTimeout(function(){lpT=null; try{if(navigator.vibrate)navigator.vibrate(15)}catch(_){} show()},900);
   });
+  ['pointerup','pointercancel','pointermove','scroll'].forEach(function(t){document.addEventListener(t,lpOff,true)});
+  document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('header.top .logo'))e.preventDefault()});
 })();
 
 })();
