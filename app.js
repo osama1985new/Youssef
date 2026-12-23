@@ -1528,7 +1528,7 @@ function chartSVG(E,startMs,nDays,label){
   return s+'</g></svg>';
 }
 function renderChart(E){
-  var t0=midnight(new Date()), svg=chartSVG(E,t0-6*DAY,7,'رسم قراءات السكر في آخر 7 أيام');
+  var t0=midnight(new Date()), wk=t0-((new Date(t0).getDay()+1)%7)*DAY, svg=chartSVG(E,wk,7,'رسم قراءات السكر لهذا الأسبوع من السبت إلى الجمعة');
   $('#chart').innerHTML=svg?svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL (وقراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+')</p>':'<p class="empty">يظهر الرسم بعد تسجيل قراءتين على الأقل في آخر 7 أيام.</p>';
 }
 
