@@ -2548,3 +2548,10 @@ body.mgropen #save{display:none}
 @media (prefers-color-scheme: dark){.fsline{stroke:#8FD0EA;stroke-opacity:.5}.fsl{fill:#8FD0EA}}
 
 header.top .logo{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+
+/* TIR / TBR / TAR */
+.tirt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.tirt>div{border:1px solid color-mix(in srgb,var(--tc) 35%,transparent);background:color-mix(in srgb,var(--tc) 9%,transparent);border-radius:14px;padding:9px 6px 8px;text-align:center;display:flex;flex-direction:column;gap:1px}
+.tirt em{font-style:normal;font-size:12px;font-weight:800;letter-spacing:.8px;color:var(--tc)}
+.tirt b{font-size:23px;font-weight:800;line-height:1.15;color:var(--tc);font-variant-numeric:tabular-nums}
+.tirt span{font-size:11.5px;color:var(--r-muted,var(--muted));line-height:1.3}

@@ -2998,13 +2998,18 @@ function reportInfo(){
   }
   return h;
 }
+function tirTiles(S){
+  var n=S.n, p=function(k){return S.c[k]/n*100}, f=function(x){var v=Math.round(x*10)/10; return fmt(v)+'%'};
+  var T=[['TIR','بين 70 و180',p('ok'),'#1E7F47'],['TBR','أقل من 70',p('lo')+p('vl'),'#C2412F'],['TAR','أعلى من 180',p('hi')+p('vh'),'#B7650A']];
+  return '<div class="tirt">'+T.map(function(t){return '<div style="--tc:'+t[3]+'"><em>'+t[0]+'</em><b>'+f(t[2])+'</b><span>'+t[1]+'</span></div>'}).join('')+'</div>';
+}
 function controlPanel(E){
   var S=glStats(E); if(!S)return '';
   var n=S.n, pc=function(k){return S.c[k]/n*100}, r1p=function(x){return fmt(Math.round(x*10)/10)+'%'};
   var tir=pc('ok'), below=pc('vl')+pc('lo'), vlow=pc('vl');
   var goals=[['الوقت في المعدل (70–180)','المستهدف: أكثر من 70%',tir>=70,r1p(tir)],['الوقت تحت 70','المستهدف: أقل من 4%',below<4,r1p(below)],['الوقت تحت 54','المستهدف: أقل من 1%',vlow<1,r1p(vlow)],['تذبذب القراءات (CV)','المستهدف: 36% أو أقل',S.cv<=36,Math.round(S.cv)+'%']];
   var met=goals.filter(function(g){return g[2]}).length;
-  var h='<div class="dcard"><h3 class="dupt" style="margin-top:0">مؤشر التحكم في السكر</h3><div class="ctl"><div class="ctl-n"><b>'+met+' من 4</b><span>أهداف متحققة</span></div><ul class="goals">'+
+  var h='<div class="dcard"><h3 class="dupt" style="margin-top:0">مؤشر التحكم في السكر</h3>'+tirTiles(S)+'<div class="ctl"><div class="ctl-n"><b>'+met+' من 4</b><span>أهداف متحققة</span></div><ul class="goals">'+
     goals.map(function(g){return '<li><span>'+g[0]+': <b>'+g[3]+'</b> <small style="color:var(--r-muted)">'+g[1]+'</small></span><span class="tag '+(g[2]?'y':'n')+'">'+(g[2]?'متحقق':'لم يتحقق بعد')+'</span></li>'}).join('')+'</ul></div>';
   h+='<div class="tirbar" role="img" aria-label="توزيع القراءات حسب المدى">'+BAND.map(function(b){var p=pc(b[0]); return p>0?'<span style="flex:'+p+';background:'+b[2]+'"></span>':''}).join('')+'</div>';
   h+='<ul class="tirleg">'+BAND.map(function(b){return '<li><i style="background:'+b[2]+'"></i>'+b[1]+': <b>'+Math.round(pc(b[0]))+'%</b> <small style="color:var(--r-muted)">('+S.c[b[0]]+')</small></li>'}).join('')+'</ul>';
@@ -3269,7 +3274,7 @@ function ansWeek(){
   var P=patterns(E); P.list.slice(0,2).forEach(function(t){obs.push(t)});
   var chart='', st7=midnight(new Date())-6*DAY, svg=chartSVG(E,st7,7,'قراءات السكر في آخر 7 أيام');
   if(svg)chart+='<p class="chtt">قراءات آخر 7 أيام</p>'+svg;
-  if(S){chart+='<p class="chtt">توزيع القراءات</p><div class="tirbar">'+BAND.map(function(b){var p=S.c[b[0]]/S.n*100; return p>0?'<span style="flex:'+p+';background:'+b[2]+'"></span>':''}).join('')+'</div><ul class="tirleg">'+BAND.map(function(b){return '<li><i style="background:'+b[2]+'"></i>'+b[1]+': <b>'+Math.round(S.c[b[0]]/S.n*100)+'%</b></li>'}).join('')+'</ul>'}
+  if(S){chart+='<p class="chtt">توزيع القراءات</p>'+tirTiles(S)+'<div class="tirbar">'+BAND.map(function(b){var p=S.c[b[0]]/S.n*100; return p>0?'<span style="flex:'+p+';background:'+b[2]+'"></span>':''}).join('')+'</div><ul class="tirleg">'+BAND.map(function(b){return '<li><i style="background:'+b[2]+'"></i>'+b[1]+': <b>'+Math.round(S.c[b[0]]/S.n*100)+'%</b></li>'}).join('')+'</ul>'}
   var dv=[]; for(var di=6;di>=0;di--){var dd=new Date(st7+di*DAY+DAY/2), v=E.filter(function(e){return e.glucose!=null&&lk(e.d)===dayKey(dd)}).map(function(e){return e.glucose}); if(v.length)dv.push({l:WD[dd.getDay()],v:avgOf(v),n:v.length})}
   if(dv.length>=2)chart+='<p class="chtt">متوسط السكر لكل يوم</p>'+hbarSVG(dv.reverse(),'متوسط السكر لكل يوم');
   return {obs:obs,med:MED_DEF,chart:chart};
