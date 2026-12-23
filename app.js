@@ -1529,7 +1529,7 @@ function chartSVG(E,startMs,nDays,label){
 }
 function renderChart(E){
   var t0=midnight(new Date()), wk=t0-((new Date(t0).getDay()+1)%7)*DAY, svg=chartSVG(E,wk,7,'رسم قراءات السكر لهذا الأسبوع من السبت إلى الجمعة');
-  $('#chart').innerHTML=svg?svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL (وقراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+')</p>':'<p class="empty">يظهر الرسم بعد تسجيل قراءتين على الأقل في آخر 7 أيام.</p>';
+  $('#chart').innerHTML=svg?svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL.<br>قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+'.</p>':'<p class="empty">يظهر الرسم بعد تسجيل قراءتين على الأقل هذا الأسبوع.</p>';
 }
 
 function rowGroup(sl){return sl==='fast'||sl==='bf_before'||sl==='bf_after'?'bf':sl==='ln_before'||sl==='ln_after'?'ln':sl==='dn_before'||sl==='dn_after'?'dn':sl==='bed'?'bed':'ot'}
@@ -3001,8 +3001,8 @@ function reportInfo(){
 function tirTiles(S){
   var n=S.n, p=function(k){return S.c[k]/n*100}, f=function(x){var v=Math.round(x*10)/10; return fmt(v)+'%'};
   var G='#1E7F47', O='#B7650A', R='#C2412F', tir=p('ok'), tbr=p('lo')+p('vl'), tar=p('hi')+p('vh');
-  var T=[['TIR','بين 70 و180',tir,tir>=70?G:tir>=50?O:R],['TBR','أقل من 70',tbr,tbr<4?G:tbr<8?O:R],['TAR','أعلى من 180',tar,tar<25?G:tar<40?O:R]];
-  return '<div class="tirt">'+T.map(function(t){return '<div style="--tc:'+t[3]+'"><em>'+t[0]+'</em><b>'+f(t[2])+'</b><span>'+t[1]+'</span></div>'}).join('')+'</div>';
+  var T=[['TIR','بين 70 و180',tir,tir>=70?G:tir>=50?O:R,'الهدف الدولي: أكثر من 70%'],['TBR','أقل من 70',tbr,tbr<4?G:tbr<8?O:R,'الهدف الدولي: أقل من 4%'],['TAR','أعلى من 180',tar,tar<25?G:tar<40?O:R,'الهدف الدولي: أقل من 25%']];
+  return '<div class="tirt">'+T.map(function(t){return '<div style="--tc:'+t[3]+'"><em>'+t[0]+'</em><b>'+f(t[2])+'</b><span>'+t[1]+'</span><small>'+t[4]+'</small></div>'}).join('')+'</div>';
 }
 function controlPanel(E){
   var S=glStats(E); if(!S)return '';
@@ -3158,7 +3158,7 @@ function carbReportHTML(E,r){
 function dashCharts(E,r){
   var G=E.filter(function(e){return e.glucose!=null}), h='';
   var svg=chartSVG(E,r.from,r.days,'رسم قراءات السكر في الفترة');
-  if(svg)h+='<div class="dcard"><h3 style="margin-top:0">قراءات السكر على مدار الفترة</h3>'+svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL (وقراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+'). اللون: أحمر أقل من الحد، أخضر في المعدل، برتقالي أعلى من الحد.</p></div>';
+  if(svg)h+='<div class="dcard"><h3 style="margin-top:0">قراءات السكر على مدار الفترة</h3>'+svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL.<br>قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+'.<br>اللون: أحمر أقل من الحد، أخضر في المعدل، برتقالي أعلى من الحد.</p></div>';
   var sl=[]; SLOTS.forEach(function(s){var v=G.filter(function(e){return e.slot===s[0]}).map(function(e){return e.glucose}); if(v.length)sl.push({l:s[1],v:avgOf(v),n:v.length})});
   if(sl.length)h+='<div class="dcard"><h3 style="margin-top:0">متوسط السكر حسب وقت القياس</h3>'+hbarSVG(sl,'متوسط السكر حسب وقت القياس')+'<p class="cap">المنطقة الخضراء هي المعدل. الرقم بين القوسين عدد القراءات.</p></div>';
   var wd=[]; for(var d=0;d<7;d++){var v2=G.filter(function(e){return e.d.getDay()===d}).map(function(e){return e.glucose}); if(v2.length)wd.push({l:WD[d],v:avgOf(v2),n:v2.length})}
@@ -3580,11 +3580,11 @@ async function buildDoctorPdf(E,r){
   (function(){
     var end=r.from+r.days*DAY, P=E.filter(function(e){var t=e.d.getTime(); return e.glucose!=null&&t>=r.from&&t<end}).sort(function(a,b){return a.d-b.d});
     if(P.length<2)return;
-    var CHH=250; if(y+CHH+40>PH-M-18){newPage()}
+    var CHH=262; if(y+CHH+40>PH-M-18){newPage()}
     var hi=settings.high, lo=settings.low, vv=P.map(function(p){return p.glucose});
     var yMin=Math.max(0,Math.min(50,Math.floor((Math.min.apply(null,vv)-10)/50)*50)), yMax=Math.max(hi+50,Math.ceil((Math.max.apply(null,vv)+10)/50)*50);
     T('منحنى السكر في الفترة',R-4,y+10,13.5,700,'#17303B'); y+=24;
-    var L=M+40, Rr=R-6, Tp=y+4, Bt=y+CHH-36, span=end-r.from;
+    var L=M+40, Rr=R-6, Tp=y+4, Bt=y+CHH-48, span=end-r.from;
     function X(t){return L+(t-r.from)/span*(Rr-L)} function Y(v){return Tp+(yMax-v)/(yMax-yMin)*(Bt-Tp)}
     cx.fillStyle='#E6F4EC'; cx.fillRect(L,Y(hi),Rr-L,Y(lo)-Y(hi));
     cx.lineWidth=0.6; for(var v=Math.ceil(yMin/50)*50;v<=yMax;v+=50){cx.strokeStyle='#D9E2E7'; cx.beginPath(); cx.moveTo(L,Y(v)); cx.lineTo(Rr,Y(v)); cx.stroke(); if(v!==FAST_RNG.hi)T(String(v),L-5,Y(v),8.5,400,'#55656f','right')}
@@ -3602,7 +3602,8 @@ async function buildDoctorPdf(E,r){
       for(i=0;i<n-1;i++){var h=dx[i]/3; cx.bezierCurveTo(sg[i][0]+h,sg[i][1]+t[i]*h,sg[i+1][0]-h,sg[i+1][1]-t[i+1]*h,sg[i+1][0],sg[i+1][1])}
       cx.stroke()});
     cx.fillStyle='#17303B'; P.forEach(function(p){cx.beginPath(); cx.arc(X(p.d.getTime()),Y(p.glucose),P.length>60?1.6:2.6,0,6.2832); cx.fill()});
-    T('من القراءات المسجّلة. المنطقة الخضراء: من '+lo+' إلى '+hi+' mg/dL (وقراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+').',R-4,y+CHH-8,9,400,'#55656f');
+    T('من القراءات المسجّلة. المنطقة الخضراء: من '+lo+' إلى '+hi+' mg/dL.',R-4,y+CHH-20,9,400,'#55656f');
+    T('قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+'.',R-4,y+CHH-7,9,400,'#55656f');
     y+=CHH+8;
   })();
   /* footers */
@@ -3779,8 +3780,6 @@ function askC(msg,yes,no){
   });
 }
 function doseGuard(g,a,t,ed){
-  var mx=+settings.maxd>0?+settings.maxd:0;
-  if(mx&&a>0&&!(ed&&ed.apidra===a)&&a>mx)return 'جرعة الأبيدرا '+fmt(a)+' أكبر من أقصى جرعة محددة ('+fmt(mx)+').';
   if(t>0&&!(ed&&ed.tresiba===t)){
     var tr=fixedDoses(entries).tr;
     if(tr>0&&Math.abs(t-tr)>Math.max(2,tr*0.3))return 'جرعة ترسيبا '+fmt(t)+' تختلف عن جرعتك المعتادة '+fmt(tr)+'.';
