@@ -105,7 +105,7 @@ function cleanEntry(e) {
   return { id, ts: ts.toISOString(), slot: e.slot, glucose, apidra, tresiba, carbs, ...(e.cx === true ? { cx: true } : {}), ...(e.sn === true ? { sn: true } : {}), meal, note: String(e.note || '').slice(0, 300), needle, needleT, site, supp, tresibaTime, corr: e.corr === true && apidra > 0, ketT, ketV };
 }
 
-const SETTING_RANGES = { low: [40, 120], high: [120, 400], plan: [0.5, 100], icr: [1, 150], icrBf: [1, 150], icrLn: [1, 150], icrDn: [1, 150], isf: [5, 400], target: [70, 200], maxd: [0.5, 50], a1cVal: [3, 20], ketHigh: [180, 500], ketHours: [1, 8], wt: [20, 250], ht: [100, 230], bps: [60, 230], bpd: [30, 150], stripN: [1, 500], needleN: [1, 1000], needleUsed: [0, 1000], stockA: [0, 50], stockT: [0, 50], primeU: [0, 10], stockDays: [1, 60], fixBf: [0.5, 100], fixLn: [0.5, 100], fixDn: [0.5, 100] };
+const SETTING_RANGES = { low: [40, 120], high: [120, 400], fastLow: [40, 120], fastHigh: [100, 300], plan: [0.5, 100], icr: [1, 150], icrBf: [1, 150], icrLn: [1, 150], icrDn: [1, 150], isf: [5, 400], target: [70, 200], maxd: [0.5, 50], a1cVal: [3, 20], ketHigh: [180, 500], ketHours: [1, 8], wt: [20, 250], ht: [100, 230], bps: [60, 230], bpd: [30, 150], stripN: [1, 500], needleN: [1, 1000], needleUsed: [0, 1000], stockA: [0, 50], stockT: [0, 50], primeU: [0, 10], stockDays: [1, 60], fixBf: [0.5, 100], fixLn: [0.5, 100], fixDn: [0.5, 100] };
 function cleanSettings(s) {
   if (!s || typeof s !== 'object') return null;
   const out = {};
@@ -363,8 +363,9 @@ async function entryAlerts(e, existed, srcEp, host) {
   const SLN = { fast: 'صائم', bf_before: 'قبل الفطار', bf_after: 'بعد الفطار', ln_before: 'قبل الغداء', ln_after: 'بعد الغداء', dn_before: 'قبل العشاء', dn_after: 'بعد العشاء', bed: 'قبل النوم', other: 'عشوائي' };
   const slotTxt = SLN[e.slot] ? ' · ' + SLN[e.slot] : '';
   const doseTxt = e.apidra > 0 ? ' · ' + (e.corr ? 'جرعة تصحيحية' : 'أبيدرا') + ' ' + fm(e.apidra) + ' وحدة' : '';
-  if (e.glucose != null && e.glucose < (st.low || 90)) msgs.push({ t: (e.glucose < 70 ? 'عاجل · ' : '') + 'سكر منخفض ' + e.glucose, b: [SLN[e.slot], tm].filter(Boolean).join(' · ') + doseTxt + '\nاتبع خطة الطبيب وأعد القياس بعد 15 دقيقة', tag: 'g-low' });
-  if (e.glucose != null && e.glucose > Math.min(st.high || 200, 200)) {
+  const FASTR = e.slot === 'fast';
+  if (e.glucose != null && e.glucose < (FASTR ? (st.fastLow || 75) : (st.low || 90))) msgs.push({ t: (e.glucose < 70 ? 'عاجل · ' : '') + 'سكر منخفض ' + e.glucose, b: [SLN[e.slot], tm].filter(Boolean).join(' · ') + doseTxt + '\nاتبع خطة الطبيب وأعد القياس بعد 15 دقيقة', tag: 'g-low' });
+  if (e.glucose != null && e.glucose > (FASTR ? (st.fastHigh || 150) : Math.min(st.high || 200, 200))) {
     msgs.push({ t: 'سكر مرتفع ' + e.glucose, b: [SLN[e.slot], tm].filter(Boolean).join(' · ') + doseTxt + '\n' + (e.glucose > 300 ? 'راجع خطة الطبيب وافحص الكيتون' : 'راجع خطة الطبيب'), tag: 'g-high' });
   }
   if (msgs.length) await notifyOthers(msgs, null, host);
@@ -526,13 +527,13 @@ async function runCron(host, force) {
   if (c.h === 10 && settings.medGot !== c.key.slice(0, 7)) due.push(['med', 'العلاج الشهري', 'لم يُسجَّل استلامه بعد']);
   /* low reading: remind to re-check 2 hours later if nothing newer was logged */
   if (lastR && !settings.cgm) {
-    const dt = now - Date.parse(lastR.ts);
-    if (lastR.glucose < (settings.low || 90)) {
+    const dt = now - Date.parse(lastR.ts), loR = lastR.slot === 'fast' ? (settings.fastLow || 75) : (settings.low || 90);
+    if (lastR.glucose < loR) {
       const t = Date.parse(lastR.ts);
       if (dt >= 15 * 60e3 && dt < 30 * 60e3) due.push(['hypo15:' + t, 'أعد القياس', 'مرّت 15 دقيقة على ' + lastR.glucose]);
       else if (dt >= 30 * 60e3 && dt < 60 * 60e3) due.push(['hypo30:' + t, 'أعد القياس', 'لا قراءة بعد ' + lastR.glucose + ' منذ 30 دقيقة']);
     }
-    if (lastR.glucose < (settings.low || 90) && dt >= 2 * 3600e3 && dt < 6 * 3600e3)
+    if (lastR.glucose < loR && dt >= 2 * 3600e3 && dt < 6 * 3600e3)
       due.push(['low2h:' + Date.parse(lastR.ts), 'قراءة جديدة', 'آخر قراءة ' + lastR.glucose + ' قبل ساعتين']);
   }
   /* settings alerts: once a day around 9am (strips, needles, ketone strips, lab checks) */
