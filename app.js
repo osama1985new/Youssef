@@ -240,14 +240,14 @@ var LS_E='ysg-entries-v1', LS_S='ysg-settings-v1', LS_P='ysg-pin-v1', LS_D='ysg-
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
-var DEFAULTS={low:90,high:250,plan:null,icr:null,icrBf:null,icrLn:null,icrDn:null,isf:null,target:null,maxd:null,scale:[],suppOmega:false,suppVit:false,omegaAt:null,vitAt:null,a1cDate:null,a1cVal:null,ketHigh:null,ketHours:null,ketExp:null,stripN:null,stripStart:null,needleN:null,needleUsed:null,needleStart:null,cgm:false,carbMode:false,myFoods:[],foodOv:{},meals:[],mealNo:[],medGot:null,stockAtA:null,stockAtT:null,stockA:null,stockT:null,primeU:null,stockDays:null,penAStart:null,penTStart:null,fixBf:null,fixLn:null,fixDn:null,birth:null,wt:null,ht:null,bps:null,bpd:null,bodyDate:null,visitLast:null,visitNext:null,visitNote:null};
+var DEFAULTS={low:90,high:250,fastLow:75,fastHigh:150,plan:null,icr:null,icrBf:null,icrLn:null,icrDn:null,isf:null,target:null,maxd:null,scale:[],suppOmega:false,suppVit:false,omegaAt:null,vitAt:null,a1cDate:null,a1cVal:null,ketHigh:null,ketHours:null,ketExp:null,stripN:null,stripStart:null,needleN:null,needleUsed:null,needleStart:null,cgm:false,carbMode:false,myFoods:[],foodOv:{},meals:[],mealNo:[],medGot:null,stockAtA:null,stockAtT:null,stockA:null,stockT:null,primeU:null,stockDays:null,penAStart:null,penTStart:null,fixBf:null,fixLn:null,fixDn:null,birth:null,wt:null,ht:null,bps:null,bpd:null,bodyDate:null,visitLast:null,visitNext:null,visitNote:null};
 var entries=[], settings=Object.assign({},DEFAULTS);
 var mode='local', pin=lsGet(LS_P,''), weeksShown=1, loaded=false, netErr=false, started=false, authed=false, tab='add', tAsked=false;
 function normPin(x){return String(x||'').replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x660)}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-0x6F0)}).trim()}
 pin=normPin(pin);
 var mealItems=[], shownAlertId=null, syncErr='', role='edit', prot=false;
 
-var FAST_RNG={lo:75,hi:150};
+var FAST_RNG={get lo(){var v=+settings.fastLow; return v>0?v:75}, get hi(){var v=+settings.fastHigh; return v>0?v:150}};
 function rngOf(slot){return slot==='fast'?FAST_RNG:{lo:settings.low,hi:settings.high}}
 function status(v,slot){
   var r=rngOf(slot);
@@ -1511,8 +1511,8 @@ function chartSVG(E,startMs,nDays,label){
     s+='<text x="'+(pl-6)+'" y="'+(Y(v)+3.5)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+v+'</text>';
   });
   if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){
-    s+='<line x1="'+pl+'" y1="'+Y(FAST_RNG.hi)+'" x2="'+(W-pr)+'" y2="'+Y(FAST_RNG.hi)+'" stroke="#3B82A0" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/>';
-    s+='<text x="'+(W-pr-2)+'" y="'+(Y(FAST_RNG.hi)-3)+'" text-anchor="end" font-size="9" font-weight="600" fill="#3B82A0">حد الصائم '+FAST_RNG.hi+'</text>';
+    s+='<line class="fsline" x1="'+pl+'" y1="'+Y(FAST_RNG.hi)+'" x2="'+(W-pr)+'" y2="'+Y(FAST_RNG.hi)+'" stroke-width="1.4" stroke-dasharray="1.5 3" stroke-linecap="round"/>';
+    s+='<text class="fsl" x="'+(pl-6)+'" y="'+(Y(FAST_RNG.hi)+3.5)+'" text-anchor="end" font-size="10" font-weight="700">'+FAST_RNG.hi+'</text><text class="fsl" x="'+(pl-6)+'" y="'+(Y(FAST_RNG.hi)-6.5)+'" text-anchor="end" font-size="8" font-weight="700">صائم</text>';
   }
   var lstep=nDays<=7?1:Math.ceil(nDays/8);
   for(var k2=0;k2<nDays;k2+=lstep){
@@ -2848,7 +2848,7 @@ function buildReport(){
 }
 
 /* ---------- settings ---------- */
-var SET_FIELDS=[['slow','low',40,120,true],['shigh','high',120,400,true],['splan','plan',0.5,100],['sfixbf','fixBf',0.5,100],['sstocka','stockA',0,50],['sstockt','stockT',0,50],['sstockd','stockDays',1,60],['sfixln','fixLn',0.5,100],['sfixdn','fixDn',0.5,100],['sstripn','stripN',1,500],['sneedn','needleN',1,1000],['sicr','icr',1,150],['sicrbf','icrBf',1,150],['sicrln','icrLn',1,150],['sicrdn','icrDn',1,150],['sisf','isf',5,400],['starget','target',70,200],['smax','maxd',0.5,50],['a1cv','a1cVal',3,20],['sketh','ketHigh',180,500],['skethr','ketHours',1,8],['swt','wt',20,250],['sht','ht',100,230],['sbps','bps',60,230],['sbpd','bpd',30,150]];
+var SET_FIELDS=[['slow','low',40,120,true],['shigh','high',120,400,true],['sfastlow','fastLow',40,120,true],['sfasthigh','fastHigh',100,300,true],['splan','plan',0.5,100],['sfixbf','fixBf',0.5,100],['sstocka','stockA',0,50],['sstockt','stockT',0,50],['sstockd','stockDays',1,60],['sfixln','fixLn',0.5,100],['sfixdn','fixDn',0.5,100],['sstripn','stripN',1,500],['sneedn','needleN',1,1000],['sicr','icr',1,150],['sicrbf','icrBf',1,150],['sicrln','icrLn',1,150],['sicrdn','icrDn',1,150],['sisf','isf',5,400],['starget','target',70,200],['smax','maxd',0.5,50],['a1cv','a1cVal',3,20],['sketh','ketHigh',180,500],['skethr','ketHours',1,8],['swt','wt',20,250],['sht','ht',100,230],['sbps','bps',60,230],['sbpd','bpd',30,150]];
 function renderChecks(){
   var w=$('#ckwrap'); if(!w)return;
   w.innerHTML=checksList().map(function(c,i){return '<div class="ckrow"><input type="text" data-ck="n" placeholder="اسم الفحص" value="'+esc(c.n)+'"><div class="field"><label>آخر مرة</label><input type="date" data-ck="d" value="'+esc(c.d||'')+'"></div><div class="field"><label>كل كام شهر</label><input type="text" inputmode="numeric" data-ck="m" value="'+esc(String(c.m))+'"></div><button type="button" class="link" data-ckdel="'+i+'">حذف</button></div>'}).join('');
@@ -3058,13 +3058,13 @@ function curveSVG(E,r){
   var s='<svg class="curve" viewBox="0 0 '+W+' '+H+'" role="img" style="direction:ltr" aria-label="منحنى السكر في الفترة">';
   s+='<rect x="'+pl+'" y="'+Y(hi)+'" width="'+(W-pl-pr)+'" height="'+(Y(lo)-Y(hi))+'" fill="var(--ok)" fill-opacity=".16"/>';
   for(var v=Math.ceil(yMin/50)*50;v<=yMax;v+=50){
-    s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-opacity=".4" stroke-width="1"/><text x="'+(pl-6)+'" y="'+(Y(v)+3.5)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+v+'</text>';
+    s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-opacity=".4" stroke-width="1"/>'+(v===FAST_RNG.hi?'':'<text x="'+(pl-6)+'" y="'+(Y(v)+3.5)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+v+'</text>');
   }
   s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(hi)+'" y2="'+Y(hi)+'" style="stroke:#E0A030" stroke-width="1.4" stroke-dasharray="4 3"/>';
   s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(lo)+'" y2="'+Y(lo)+'" style="stroke:#D9534F" stroke-width="1.4" stroke-dasharray="4 3"/>';
   if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){
-    s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(FAST_RNG.hi)+'" y2="'+Y(FAST_RNG.hi)+'" stroke="#3B82A0" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/>';
-    s+='<text x="'+(W-pr-2)+'" y="'+(Y(FAST_RNG.hi)-3)+'" text-anchor="end" font-size="9" font-weight="600" fill="#3B82A0">حد الصائم '+FAST_RNG.hi+'</text>';
+    s+='<line class="fsline" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(FAST_RNG.hi)+'" y2="'+Y(FAST_RNG.hi)+'" stroke-width="1.4" stroke-dasharray="1.5 3" stroke-linecap="round"/>';
+    s+='<text class="fsl" x="'+(pl-6)+'" y="'+(Y(FAST_RNG.hi)+3.5)+'" text-anchor="end" font-size="10" font-weight="700">'+FAST_RNG.hi+'</text><text class="fsl" x="'+(pl-6)+'" y="'+(Y(FAST_RNG.hi)-6.5)+'" text-anchor="end" font-size="8" font-weight="700">صائم</text>';
   }
   var nD=r.days, ls=nD<=7?1:Math.ceil(nD/8);
   for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid), lab=nD<=7?dd.toLocaleDateString(LOC,{weekday:'short'}):(dd.getDate()+'/'+(dd.getMonth()+1));
@@ -3581,9 +3581,9 @@ async function buildDoctorPdf(E,r){
     var L=M+30, Rr=R-6, Tp=y+4, Bt=y+CHH-36, span=end-r.from;
     function X(t){return L+(t-r.from)/span*(Rr-L)} function Y(v){return Tp+(yMax-v)/(yMax-yMin)*(Bt-Tp)}
     cx.fillStyle='#E6F4EC'; cx.fillRect(L,Y(hi),Rr-L,Y(lo)-Y(hi));
-    cx.lineWidth=0.6; for(var v=Math.ceil(yMin/50)*50;v<=yMax;v+=50){cx.strokeStyle='#D9E2E7'; cx.beginPath(); cx.moveTo(L,Y(v)); cx.lineTo(Rr,Y(v)); cx.stroke(); T(String(v),L-5,Y(v),8.5,400,'#55656f','right')}
+    cx.lineWidth=0.6; for(var v=Math.ceil(yMin/50)*50;v<=yMax;v+=50){cx.strokeStyle='#D9E2E7'; cx.beginPath(); cx.moveTo(L,Y(v)); cx.lineTo(Rr,Y(v)); cx.stroke(); if(v!==FAST_RNG.hi)T(String(v),L-5,Y(v),8.5,400,'#55656f','right')}
     cx.lineWidth=1.1; cx.setLineDash([4,3]); cx.strokeStyle='#E0A030'; cx.beginPath(); cx.moveTo(L,Y(hi)); cx.lineTo(Rr,Y(hi)); cx.stroke(); cx.strokeStyle='#D9534F'; cx.beginPath(); cx.moveTo(L,Y(lo)); cx.lineTo(Rr,Y(lo)); cx.stroke(); cx.setLineDash([]);
-    if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){cx.lineWidth=1.1; cx.setLineDash([1.5,3]); cx.lineCap='round'; cx.strokeStyle='#3B82A0'; cx.beginPath(); cx.moveTo(L,Y(FAST_RNG.hi)); cx.lineTo(Rr,Y(FAST_RNG.hi)); cx.stroke(); cx.setLineDash([]); T('حد الصائم '+FAST_RNG.hi,Rr-3,Y(FAST_RNG.hi)-6,8,600,'#3B82A0','right')}
+    if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){cx.lineWidth=1.2; cx.setLineDash([1.5,3]); cx.lineCap='round'; cx.strokeStyle='#2F6F8F'; cx.beginPath(); cx.moveTo(L,Y(FAST_RNG.hi)); cx.lineTo(Rr,Y(FAST_RNG.hi)); cx.stroke(); cx.setLineDash([]); T(String(FAST_RNG.hi),L-5,Y(FAST_RNG.hi),8.5,700,'#2F6F8F','right'); T('صائم',L-5,Y(FAST_RNG.hi)-8,7.5,700,'#2F6F8F','right')}
     var nD=r.days, ls=nD<=7?1:Math.ceil(nD/8);
     for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid-SHIFT), lab=nD<=7?dd.toLocaleDateString(LOC,{weekday:'short'}):(dd.getDate()+'/'+(dd.getMonth()+1));
       cx.strokeStyle='#98A6AE'; cx.beginPath(); cx.moveTo(X(r.from+k*DAY),Bt); cx.lineTo(X(r.from+k*DAY),Bt+4); cx.stroke(); T(lab,X(mid),Bt+14,8.5,400,'#55656f','center')}

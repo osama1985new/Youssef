@@ -2541,3 +2541,8 @@ body.mgropen #save{display:none}
 .aska{display:flex;gap:10px;flex-direction:row}
 .aska button{flex:1;min-height:46px;border-radius:13px;border:1px solid var(--line,rgba(127,127,127,.3));background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .aska .asky{background:var(--accent);color:var(--on-accent);border-color:transparent}
+
+/* حد الصائم في الرسوم */
+.fsline{stroke:#2F6F8F}
+.fsl{fill:#2F6F8F}
+@media (prefers-color-scheme: dark){.fsline{stroke:#8FD0EA}.fsl{fill:#8FD0EA}}
