@@ -1529,7 +1529,7 @@ function chartSVG(E,startMs,nDays,label){
 }
 function renderChart(E){
   var t0=midnight(new Date()), wk=t0-((new Date(t0).getDay()+1)%7)*DAY, svg=chartSVG(E,wk,7,'رسم قراءات السكر لهذا الأسبوع من السبت إلى الجمعة');
-  $('#chart').innerHTML=svg?svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL.<br>قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+'.</p>':'<p class="empty">يظهر الرسم بعد تسجيل قراءتين على الأقل هذا الأسبوع.</p>';
+  $('#chart').innerHTML=svg?svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL.<br>قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+' mg/dL.</p>':'<p class="empty">يظهر الرسم بعد تسجيل قراءتين على الأقل هذا الأسبوع.</p>';
 }
 
 function rowGroup(sl){return sl==='fast'||sl==='bf_before'||sl==='bf_after'?'bf':sl==='ln_before'||sl==='ln_after'?'ln':sl==='dn_before'||sl==='dn_after'?'dn':sl==='bed'?'bed':'ot'}
@@ -3158,7 +3158,7 @@ function carbReportHTML(E,r){
 function dashCharts(E,r){
   var G=E.filter(function(e){return e.glucose!=null}), h='';
   var svg=chartSVG(E,r.from,r.days,'رسم قراءات السكر في الفترة');
-  if(svg)h+='<div class="dcard"><h3 style="margin-top:0">قراءات السكر على مدار الفترة</h3>'+svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL.<br>قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+'.<br>اللون: أحمر أقل من الحد، أخضر في المعدل، برتقالي أعلى من الحد.</p></div>';
+  if(svg)h+='<div class="dcard"><h3 style="margin-top:0">قراءات السكر على مدار الفترة</h3>'+svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL.<br>قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+' mg/dL.<br>اللون: أحمر أقل من الحد، أخضر في المعدل، برتقالي أعلى من الحد.</p></div>';
   var sl=[]; SLOTS.forEach(function(s){var v=G.filter(function(e){return e.slot===s[0]}).map(function(e){return e.glucose}); if(v.length)sl.push({l:s[1],v:avgOf(v),n:v.length})});
   if(sl.length)h+='<div class="dcard"><h3 style="margin-top:0">متوسط السكر حسب وقت القياس</h3>'+hbarSVG(sl,'متوسط السكر حسب وقت القياس')+'<p class="cap">المنطقة الخضراء هي المعدل. الرقم بين القوسين عدد القراءات.</p></div>';
   var wd=[]; for(var d=0;d<7;d++){var v2=G.filter(function(e){return e.d.getDay()===d}).map(function(e){return e.glucose}); if(v2.length)wd.push({l:WD[d],v:avgOf(v2),n:v2.length})}
@@ -3603,7 +3603,7 @@ async function buildDoctorPdf(E,r){
       cx.stroke()});
     cx.fillStyle='#17303B'; P.forEach(function(p){cx.beginPath(); cx.arc(X(p.d.getTime()),Y(p.glucose),P.length>60?1.6:2.6,0,6.2832); cx.fill()});
     T('من القراءات المسجّلة. المنطقة الخضراء: من '+lo+' إلى '+hi+' mg/dL.',R-4,y+CHH-20,9,400,'#55656f');
-    T('قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+'.',R-4,y+CHH-7,9,400,'#55656f');
+    T('قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+' mg/dL.',R-4,y+CHH-7,9,400,'#55656f');
     y+=CHH+8;
   })();
   /* footers */
