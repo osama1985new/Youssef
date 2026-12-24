@@ -1498,7 +1498,7 @@ function chartSVG(E,startMs,nDays,label){
   var vals=pts.map(function(p){return p.glucose});
   var yMin=Math.max(0,Math.min(40,Math.floor((Math.min.apply(null,vals)-10)/10)*10));
   var yMax=Math.max(settings.high+40,Math.ceil((Math.max.apply(null,vals)+10)/10)*10);
-  var W=360,H=200,pl=52,pr=8,pt=10,pb=26;
+  var W=360,H=200,pl=60,pr=8,pt=10,pb=26;
   function X(t){return pl+(t-startMs)/span*(W-pl-pr)}
   function Y(v){return pt+(yMax-v)/(yMax-yMin)*(H-pt-pb)}
   var sid='c'+nDays; scrubReg(sid,W,H,false,pts.map(function(p){return {x:X(p.d.getTime()),y:Y(p.glucose),e:p}}));
@@ -1512,7 +1512,7 @@ function chartSVG(E,startMs,nDays,label){
   });
   if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){
     s+='<line class="fsline" x1="'+pl+'" y1="'+Y(FAST_RNG.hi)+'" x2="'+(W-pr)+'" y2="'+Y(FAST_RNG.hi)+'" stroke-width="1.1" stroke-dasharray="1.5 3.5" stroke-linecap="round"/>';
-    s+='<text class="fsl" x="'+(pl-6)+'" y="'+(Y(FAST_RNG.hi)+3.2)+'" text-anchor="end" font-size="9.5" font-weight="700">صائم\u00A0'+FAST_RNG.hi+'</text>';
+    s+='<text class="fsl" x="'+(pl-6)+'" y="'+(Y(FAST_RNG.hi)+3.5)+'" text-anchor="end" font-size="10">'+FAST_RNG.hi+'</text><text class="fsl" x="'+(pl-6-String(FAST_RNG.hi).length*6-5)+'" y="'+(Y(FAST_RNG.hi)+3.5)+'" text-anchor="end" font-size="10">صائم</text>';
   }
   var lstep=nDays<=7?1:Math.ceil(nDays/8);
   for(var k2=0;k2<nDays;k2+=lstep){
@@ -3058,7 +3058,7 @@ function curveSVG(E,r){
   var vals=P.map(function(p){return p.glucose}), hi=settings.high, lo=settings.low;
   var yMin=Math.max(0,Math.min(50,Math.floor((Math.min.apply(null,vals)-10)/50)*50));
   var yMax=Math.max(hi+50,Math.ceil((Math.max.apply(null,vals)+10)/50)*50);
-  var W=360,H=250,pl=52,pr=8,pt=10,pb=26;
+  var W=360,H=250,pl=60,pr=8,pt=10,pb=26;
   function X(t){return pl+(t-r.from)/span*(W-pl-pr)}
   function Y(v){return pt+(yMax-v)/(yMax-yMin)*(H-pt-pb)}
   var s='<svg class="curve" viewBox="0 0 '+W+' '+H+'" role="img" style="direction:ltr" aria-label="منحنى السكر في الفترة">';
@@ -3070,7 +3070,7 @@ function curveSVG(E,r){
   s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(lo)+'" y2="'+Y(lo)+'" style="stroke:#D9534F" stroke-width="1.4" stroke-dasharray="4 3"/>';
   if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){
     s+='<line class="fsline" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(FAST_RNG.hi)+'" y2="'+Y(FAST_RNG.hi)+'" stroke-width="1.1" stroke-dasharray="1.5 3.5" stroke-linecap="round"/>';
-    s+='<text class="fsl" x="'+(pl-6)+'" y="'+(Y(FAST_RNG.hi)+3.2)+'" text-anchor="end" font-size="9.5" font-weight="700">صائم\u00A0'+FAST_RNG.hi+'</text>';
+    s+='<text class="fsl" x="'+(pl-6)+'" y="'+(Y(FAST_RNG.hi)+3.5)+'" text-anchor="end" font-size="10">'+FAST_RNG.hi+'</text><text class="fsl" x="'+(pl-6-String(FAST_RNG.hi).length*6-5)+'" y="'+(Y(FAST_RNG.hi)+3.5)+'" text-anchor="end" font-size="10">صائم</text>';
   }
   var nD=r.days, ls=nD<=7?1:Math.ceil(nD/8);
   for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid), lab=nD<=7?WD[dd.getDay()]:(dd.getDate()+'/'+(dd.getMonth()+1));
@@ -3584,12 +3584,12 @@ async function buildDoctorPdf(E,r){
     var hi=settings.high, lo=settings.low, vv=P.map(function(p){return p.glucose});
     var yMin=Math.max(0,Math.min(50,Math.floor((Math.min.apply(null,vv)-10)/50)*50)), yMax=Math.max(hi+50,Math.ceil((Math.max.apply(null,vv)+10)/50)*50);
     T('منحنى السكر في الفترة',R-4,y+10,13.5,700,'#17303B'); y+=24;
-    var L=M+40, Rr=R-6, Tp=y+4, Bt=y+CHH-48, span=end-r.from;
+    var L=M+52, Rr=R-6, Tp=y+4, Bt=y+CHH-48, span=end-r.from;
     function X(t){return L+(t-r.from)/span*(Rr-L)} function Y(v){return Tp+(yMax-v)/(yMax-yMin)*(Bt-Tp)}
     cx.fillStyle='#E6F4EC'; cx.fillRect(L,Y(hi),Rr-L,Y(lo)-Y(hi));
     cx.lineWidth=0.6; for(var v=Math.ceil(yMin/50)*50;v<=yMax;v+=50){cx.strokeStyle='#D9E2E7'; cx.beginPath(); cx.moveTo(L,Y(v)); cx.lineTo(Rr,Y(v)); cx.stroke(); if(v!==FAST_RNG.hi)T(String(v),L-5,Y(v),8.5,400,'#55656f','right')}
     cx.lineWidth=1.1; cx.setLineDash([4,3]); cx.strokeStyle='#E0A030'; cx.beginPath(); cx.moveTo(L,Y(hi)); cx.lineTo(Rr,Y(hi)); cx.stroke(); cx.strokeStyle='#D9534F'; cx.beginPath(); cx.moveTo(L,Y(lo)); cx.lineTo(Rr,Y(lo)); cx.stroke(); cx.setLineDash([]);
-    if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){cx.lineWidth=1; cx.setLineDash([1.5,3.5]); cx.lineCap='round'; cx.strokeStyle='rgba(47,111,143,.6)'; cx.beginPath(); cx.moveTo(L,Y(FAST_RNG.hi)); cx.lineTo(Rr,Y(FAST_RNG.hi)); cx.stroke(); cx.setLineDash([]); T('صائم\u00A0'+FAST_RNG.hi,L-5,Y(FAST_RNG.hi),8,700,'#2F6F8F','right')}
+    if(FAST_RNG.hi>yMin&&FAST_RNG.hi<yMax){cx.lineWidth=1; cx.setLineDash([1.5,3.5]); cx.lineCap='round'; cx.strokeStyle='rgba(47,111,143,.6)'; cx.beginPath(); cx.moveTo(L,Y(FAST_RNG.hi)); cx.lineTo(Rr,Y(FAST_RNG.hi)); cx.stroke(); cx.setLineDash([]); T(String(FAST_RNG.hi),L-5,Y(FAST_RNG.hi),8.5,400,'#2F6F8F','right'); T('صائم',L-5-String(FAST_RNG.hi).length*5-4,Y(FAST_RNG.hi),8.5,400,'#2F6F8F','right')}
     var nD=r.days, ls=nD<=7?1:Math.ceil(nD/8);
     for(var k=0;k<nD;k+=ls){var mid=r.from+k*DAY+DAY/2, dd=new Date(mid-SHIFT), lab=nD<=7?WD[dd.getDay()]:(dd.getDate()+'/'+(dd.getMonth()+1));
       cx.strokeStyle='#98A6AE'; cx.beginPath(); cx.moveTo(X(r.from+k*DAY),Bt); cx.lineTo(X(r.from+k*DAY),Bt+4); cx.stroke(); T(lab,X(mid),Bt+14,8.5,400,'#55656f','center')}
