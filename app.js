@@ -1498,7 +1498,7 @@ function chartSVG(E,startMs,nDays,label){
   var vals=pts.map(function(p){return p.glucose});
   var yMin=Math.max(0,Math.min(40,Math.floor((Math.min.apply(null,vals)-10)/10)*10));
   var yMax=Math.max(settings.high+40,Math.ceil((Math.max.apply(null,vals)+10)/10)*10);
-  var W=360,H=200,pl=60,pr=8,pt=10,pb=26;
+  var W=360,H=200,pl=54,pr=4,pt=10,pb=26;
   function X(t){return pl+(t-startMs)/span*(W-pl-pr)}
   function Y(v){return pt+(yMax-v)/(yMax-yMin)*(H-pt-pb)}
   var sid='c'+nDays; scrubReg(sid,W,H,false,pts.map(function(p){return {x:X(p.d.getTime()),y:Y(p.glucose),e:p}}));
@@ -3058,7 +3058,7 @@ function curveSVG(E,r){
   var vals=P.map(function(p){return p.glucose}), hi=settings.high, lo=settings.low;
   var yMin=Math.max(0,Math.min(50,Math.floor((Math.min.apply(null,vals)-10)/50)*50));
   var yMax=Math.max(hi+50,Math.ceil((Math.max.apply(null,vals)+10)/50)*50);
-  var W=360,H=250,pl=60,pr=8,pt=10,pb=26;
+  var W=360,H=250,pl=54,pr=4,pt=10,pb=26;
   function X(t){return pl+(t-r.from)/span*(W-pl-pr)}
   function Y(v){return pt+(yMax-v)/(yMax-yMin)*(H-pt-pb)}
   var s='<svg class="curve" viewBox="0 0 '+W+' '+H+'" role="img" style="direction:ltr" aria-label="منحنى السكر في الفترة">';
