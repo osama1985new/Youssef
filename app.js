@@ -4097,7 +4097,7 @@ start(true);
 
 /* ===== المساعد: (1) أسئلة عن بياناتك تُحسب هنا، (2) إجابات عامة جاهزة، (3) ذكاء اصطناعي مقيّد (سؤالك المكتوب فقط يُرسل، بلا أي بيانات) ===== */
 (function(){
-  function botIco(n){return '<svg viewBox="0 0 24 24" width="'+n+'" height="'+n+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8.5" width="16" height="10.5" rx="4.2"/><path d="M12 8.5V5.6"/><circle cx="12" cy="4.4" r="1.2" fill="currentColor"/><path d="M2 12.6v2.6M22 12.6v2.6"/><circle cx="9" cy="13.2" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="13.2" r="1.15" fill="currentColor" stroke="none"/><path d="M9.6 16.2c.8.6 1.7.9 2.4.9s1.6-.3 2.4-.9"/></svg>'}
+  function botIco(n){return '<svg viewBox="0 0 24 24" width="'+n+'" height="'+n+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8.5" width="16" height="10.5" rx="4.2"/><path d="M12 8.5V5.6"/><circle class="ba" cx="12" cy="4.4" r="1.2" fill="currentColor"/><path d="M2 12.6v2.6M22 12.6v2.6"/><circle class="be" cx="9" cy="13.2" r="1.15" fill="currentColor" stroke="none"/><circle class="be" cx="15" cy="13.2" r="1.15" fill="currentColor" stroke="none"/><path d="M9.6 16.2c.8.6 1.7.9 2.4.9s1.6-.3 2.4-.9"/></svg>'}
   var fab=document.createElement('button'); fab.id='askfab'; fab.type='button'; fab.setAttribute('aria-label','المساعد');
   fab.innerHTML=botIco(30);
   document.body.appendChild(fab);

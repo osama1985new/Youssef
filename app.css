@@ -2602,3 +2602,16 @@ body:has(#tabs[hidden]) #askfab, body.askopen #askfab, body.hasSave #askfab{disp
 @keyframes askpop{from{transform:translateY(6px); opacity:0} to{transform:none; opacity:1}}
 @keyframes askdots{0%,80%,100%{transform:translateY(0); opacity:.4} 40%{transform:translateY(-4px); opacity:1}}
 @media (prefers-reduced-motion:reduce){#askp,#askbd,.askr,.askb.typing i{animation:none!important}}
+
+/* المساعد: موضع فوق شريط الحفظ + حركة هادئة */
+body[data-t=add] #askfab{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+#askfab{animation:askfloat 3.6s ease-in-out infinite}
+#askfab::before{content:""; position:absolute; inset:0; border-radius:50%; border:2px solid rgba(23,126,137,.45); animation:askring 2.8s ease-out infinite; pointer-events:none}
+#askfab:active{animation:none}
+#askfab .be,.askav .be{transform-box:fill-box; transform-origin:center; animation:askblink 4.2s infinite}
+#askfab .ba,.askav .ba{animation:askant 2.2s ease-in-out infinite}
+@keyframes askfloat{0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)}}
+@keyframes askring{0%{transform:scale(1); opacity:.7} 70%,100%{transform:scale(1.45); opacity:0}}
+@keyframes askblink{0%,92%,100%{transform:scaleY(1)} 95%{transform:scaleY(.1)}}
+@keyframes askant{0%,100%{opacity:1} 50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#askfab,#askfab::before,#askfab .be,#askfab .ba,.askav .be,.askav .ba{animation:none!important}}
