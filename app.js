@@ -4097,10 +4097,11 @@ start(true);
 
 /* ===== المساعد: (1) أسئلة عن بياناتك تُحسب هنا، (2) إجابات عامة جاهزة، (3) ذكاء اصطناعي مقيّد (سؤالك المكتوب فقط يُرسل، بلا أي بيانات) ===== */
 (function(){
+  function botIco(n){return '<svg viewBox="0 0 24 24" width="'+n+'" height="'+n+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8.5" width="16" height="10.5" rx="4.2"/><path d="M12 8.5V5.6"/><circle cx="12" cy="4.4" r="1.2" fill="currentColor"/><path d="M2 12.6v2.6M22 12.6v2.6"/><circle cx="9" cy="13.2" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="13.2" r="1.15" fill="currentColor" stroke="none"/><path d="M9.6 16.2c.8.6 1.7.9 2.4.9s1.6-.3 2.4-.9"/></svg>'}
   var fab=document.createElement('button'); fab.id='askfab'; fab.type='button'; fab.setAttribute('aria-label','المساعد');
-  fab.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><path d="M2 13v2M22 13v2"/><circle cx="9" cy="13" r="1.1" fill="currentColor"/><circle cx="15" cy="13" r="1.1" fill="currentColor"/><path d="M9.5 16.2h5"/></svg>';
+  fab.innerHTML=botIco(30);
   document.body.appendChild(fab);
-  var pan=null, box=null, inp=null, busy=false;
+  var pan=null, box=null, inp=null, busy=false, bd=null;
   function nrm(s){return String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ؤ]/g,'و').replace(/[ئ]/g,'ي').replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x660)})}
   var EMERG=/(اغماء|غيبوب|تشنج|كيتون|قيء|استفراغ|ضيق نفس|مش بيفوق|فقد الوعي|dka)/;
   var DOSE=/(جرع|وحد[ةه]|وحدات|units?\b|ازاي اخد|اخد كام|كام وحد|اغير|زود |قلل |نظام الانسولين|نسبه الكارب|correction|icr)/;
@@ -4152,9 +4153,11 @@ start(true);
     return null;
   }
   function add(txt,me,note){
+    var r=document.createElement('div'); r.className='askr '+(me?'me':'bot');
+    if(!me){var av=document.createElement('span'); av.className='askav'; av.innerHTML=botIco(17); r.appendChild(av)}
     var d=document.createElement('div'); d.className='askb '+(me?'me':'bot'); d.textContent=txt;
     if(note){var s=document.createElement('small'); s.textContent=note; d.appendChild(s)}
-    box.appendChild(d); box.scrollTop=box.scrollHeight; return d;
+    r.appendChild(d); box.appendChild(r); box.scrollTop=box.scrollHeight; return d;
   }
   async function ask(raw){
     var t=String(raw||'').trim(); if(!t||busy)return; if(t.length>300)t=t.slice(0,300);
@@ -4164,30 +4167,30 @@ start(true);
     var d=null; try{d=dataAnswer(q)}catch(_){}
     if(d){add(d,false,'محسوبة من تسجيلاتك'); return}
     for(var i=0;i<FAQ.length;i++)if(FAQ[i].k.test(q)){add(FAQ[i].a,false,'معلومات عامة'); return}
-    busy=true; var w=add('…',false);
+    busy=true; var w=add('',false); w.classList.add('typing'); w.innerHTML='<i></i><i></i><i></i>';
     try{
       var j=await api({action:'ask',q:t});
-      if(j&&j.limited)w.textContent='وصلت للحد اليومي للأسئلة. جرّب بكرة.';
+      w.classList.remove('typing'); if(j&&j.limited)w.textContent='وصلت للحد اليومي للأسئلة. جرّب بكرة.';
       else if(j&&j.a){w.textContent=j.a; var s=document.createElement('small'); s.textContent=j.src==='ai'?'إجابة بالذكاء الاصطناعي، معلومات عامة. اسأل الدكتور في أي قرار علاجي.':'معلومات عامة'; w.appendChild(s)}
       else w.textContent='مقدرتش أجاوب دلوقتي.';
     }catch(e){
-      w.textContent=e&&e.code==='noaikey'?'الذكاء الاصطناعي غير مفعّل بعد. الأسئلة عن بياناتك والمعلومات الجاهزة شغالة.':e&&e.code==='net'?'مفيش اتصال بالإنترنت.':'مقدرتش أجاوب دلوقتي، جرّب بعد شوية.';
+      w.classList.remove('typing'); w.textContent=e&&e.code==='noaikey'?'الذكاء الاصطناعي غير مفعّل بعد. الأسئلة عن بياناتك والمعلومات الجاهزة شغالة.':e&&e.code==='net'?'مفيش اتصال بالإنترنت.':'مقدرتش أجاوب دلوقتي، جرّب بعد شوية.';
     }
     busy=false; box.scrollTop=box.scrollHeight;
   }
   function open(){
     if(!pan){
       pan=document.createElement('div'); pan.id='askp'; pan.dir='rtl'; pan.setAttribute('role','dialog'); pan.setAttribute('aria-label','المساعد'); pan.hidden=true;
-      pan.innerHTML='<div class="askph"><b>المساعد</b><button type="button" class="askx" aria-label="إغلاق">×</button></div><div class="askmsgs"></div><div class="askchips"></div><form class="askf"><input type="text" enterkeyhint="send" maxlength="300" placeholder="اكتب سؤالك" autocomplete="off"><button type="submit">إرسال</button></form><p class="askfoot">معلومات عامة فقط، ولا تغني عن الدكتور. لا يقدّم جرعات.</p>';
+      pan.innerHTML='<div class="askph"><span class="askav big">'+botIco(24)+'</span><div class="askt"><b>مساعد السكر</b><span><i class="askdot"></i>معلومات عامة · بلا جرعات</span></div><button type="button" class="askx" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="askmsgs"></div><div class="askchips"></div><form class="askf"><input type="text" enterkeyhint="send" maxlength="300" placeholder="اكتب سؤالك هنا" autocomplete="off"><button type="submit" aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><p class="askfoot">لا يغني عن الدكتور المتابع</p>';
       document.body.appendChild(pan); box=pan.querySelector('.askmsgs'); inp=pan.querySelector('input');
       pan.querySelector('.askx').addEventListener('click',close);
       pan.querySelector('form').addEventListener('submit',function(e){e.preventDefault(); ask(inp.value)});
       var ch=pan.querySelector('.askchips'); ['آخر قراءة','متوسط السكر هذا الأسبوع','كام قراءة منخفضة في الشهر','يعني إيه TIR'].forEach(function(s){var b=document.createElement('button'); b.type='button'; b.textContent=s; b.addEventListener('click',function(){ask(s)}); ch.appendChild(b)});
-      add('أهلًا. اسألني عن قراءاتك أو عن معلومات عامة في السكر.',false);
+      add('أهلًا بك. أقدر أحسب لك أرقامًا من تسجيلاتك، وأشرح معلومات عامة عن السكر.',false);
     }
-    pan.hidden=false; document.body.classList.add('askopen');
+    pan.hidden=false; document.body.classList.add('askopen'); if(!bd){bd=document.createElement('div'); bd.id='askbd'; bd.addEventListener('click',close); document.body.appendChild(bd)} bd.hidden=false;
   }
-  function close(){if(pan)pan.hidden=true; document.body.classList.remove('askopen')}
+  function close(){if(pan)pan.hidden=true; if(bd)bd.hidden=true; document.body.classList.remove('askopen')}
   fab.addEventListener('click',function(){pan&&!pan.hidden?close():open()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pan&&!pan.hidden)close()});
 })();
