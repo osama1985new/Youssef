@@ -4171,7 +4171,7 @@ start(true);
     try{
       var j=await api({action:'ask',q:t});
       w.classList.remove('typing'); if(j&&j.limited)w.textContent='وصلت للحد اليومي للأسئلة. جرّب بكرة.';
-      else if(j&&j.a){w.textContent=j.a; var s=document.createElement('small'); s.textContent=j.src==='ai'?'إجابة بالذكاء الاصطناعي، معلومات عامة. اسأل الدكتور في أي قرار علاجي.':'معلومات عامة'; w.appendChild(s)}
+      else if(j&&j.a){w.textContent=j.a}
       else w.textContent='مقدرش أجاوب دلوقتي.';
     }catch(e){
       w.classList.remove('typing'); w.textContent=e&&e.code==='noaikey'?'الذكاء الاصطناعي غير مفعّل بعد. الأسئلة عن بياناتك والمعلومات الجاهزة شغالة.':e&&e.code==='net'?'مفيش اتصال بالإنترنت.':'مقدرش أجاوب دلوقتي، جرّب بعد شوية.';
