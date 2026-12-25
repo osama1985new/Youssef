@@ -4160,7 +4160,7 @@ start(true);
     r.appendChild(d); box.appendChild(r); box.scrollTop=box.scrollHeight; return d;
   }
   async function ask(raw){
-    var t=String(raw||'').trim(); if(!t||busy)return; if(t.length>300)t=t.slice(0,300);
+    var t=String(raw||'').trim(); if(!t||busy)return; if(t.length>300)t=t.slice(0,300); if(pan)pan.classList.remove('empty');
     add(t,true); inp.value=''; var q=nrm(t);
     if(EMERG.test(q)){add('ده يحتاج دكتور أو طوارئ الآن.',false); return}
     if(DOSE.test(q)){add('ده سؤال للدكتور المتابع. مش هينفع أجاوب عن الجرعات أو تغيير العلاج.',false); return}
@@ -4181,12 +4181,12 @@ start(true);
   function open(){
     if(!pan){
       pan=document.createElement('div'); pan.id='askp'; pan.dir='rtl'; pan.setAttribute('role','dialog'); pan.setAttribute('aria-label','المساعد'); pan.hidden=true;
-      pan.innerHTML='<div class="askph"><span class="askav big">'+botIco(24)+'</span><div class="askt"><b>مساعد السكر</b><span><i class="askdot"></i>معلومات عامة · بلا جرعات</span></div><button type="button" class="askx" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="askmsgs"></div><div class="askchips"></div><form class="askf"><input type="text" enterkeyhint="send" maxlength="300" placeholder="اكتب سؤالك هنا" autocomplete="off"><button type="submit" aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><p class="askfoot">لا يغني عن الدكتور المتابع</p>';
+      pan.innerHTML='<div class="askph"><button type="button" class="askx" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="askt"><b>مساعد السكر</b><span><i class="askdot"></i>معلومات عامة · بلا جرعات</span></div><span class="askph2"></span></div><div class="askhero"><span class="askav big">'+botIco(34)+'</span><h3>كيف أقدر أساعدك؟</h3><p>اسألني عن قراءاتك، أو عن معلومات عامة في السكر.</p><div class="askgrid"></div></div><div class="askmsgs"></div><form class="askf"><input type="text" enterkeyhint="send" maxlength="300" placeholder="اكتب سؤالك هنا" autocomplete="off"><button type="submit" aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form><p class="askfoot">لا يغني عن الدكتور المتابع</p>';
+      pan.classList.add('empty');
       document.body.appendChild(pan); box=pan.querySelector('.askmsgs'); inp=pan.querySelector('input');
       pan.querySelector('.askx').addEventListener('click',close);
       pan.querySelector('form').addEventListener('submit',function(e){e.preventDefault(); ask(inp.value)});
-      var ch=pan.querySelector('.askchips'); ['آخر قراءة','متوسط السكر هذا الأسبوع','كام قراءة منخفضة في الشهر','يعني إيه TIR'].forEach(function(s){var b=document.createElement('button'); b.type='button'; b.textContent=s; b.addEventListener('click',function(){ask(s)}); ch.appendChild(b)});
-      add('أهلًا بك. أقدر أحسب لك أرقامًا من تسجيلاتك، وأشرح معلومات عامة عن السكر.',false);
+      var ch=pan.querySelector('.askgrid'); ['آخر قراءة','متوسط السكر هذا الأسبوع','كام قراءة منخفضة في الشهر','متوسط قراءات الصائم','نسبة القراءات في المعدل','أعلى قراءة هذا الشهر','يعني إيه TIR','يعني إيه السكر التراكمي','إيه أعراض الهبوط','إيه أعراض الارتفاع','يعني إيه ظاهرة الفجر','ليه القراءة بتتأخر عن الدم'].forEach(function(s){var b=document.createElement('button'); b.type='button'; b.textContent=s; b.addEventListener('click',function(){ask(s)}); ch.appendChild(b)});
     }
     pan.hidden=false; document.body.classList.add('askopen'); if(!bd){bd=document.createElement('div'); bd.id='askbd'; bd.addEventListener('click',close); document.body.appendChild(bd)} bd.hidden=false;
   }
