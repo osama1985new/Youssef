@@ -4095,6 +4095,103 @@ start(true);
   document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('header.top .logo'))e.preventDefault()});
 })();
 
+/* ===== المساعد: (1) أسئلة عن بياناتك تُحسب هنا، (2) إجابات عامة جاهزة، (3) ذكاء اصطناعي مقيّد (سؤالك المكتوب فقط يُرسل، بلا أي بيانات) ===== */
+(function(){
+  var fab=document.createElement('button'); fab.id='askfab'; fab.type='button'; fab.setAttribute('aria-label','المساعد');
+  fab.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><path d="M2 13v2M22 13v2"/><circle cx="9" cy="13" r="1.1" fill="currentColor"/><circle cx="15" cy="13" r="1.1" fill="currentColor"/><path d="M9.5 16.2h5"/></svg>';
+  document.body.appendChild(fab);
+  var pan=null, box=null, inp=null, busy=false;
+  function nrm(s){return String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ؤ]/g,'و').replace(/[ئ]/g,'ي').replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x660)})}
+  var EMERG=/(اغماء|غيبوب|تشنج|كيتون|قيء|استفراغ|ضيق نفس|مش بيفوق|فقد الوعي|dka)/;
+  var DOSE=/(جرع|وحد[ةه]|وحدات|units?\b|ازاي اخد|اخد كام|كام وحد|اغير|زود |قلل |نظام الانسولين|نسبه الكارب|correction|icr)/;
+  var FAQ=[
+   {k:/(hba1c|تراكمي|سكر تراكمي)/,a:'التحليل التراكمي (HbA1c) بيعكس متوسط السكر خلال حوالي 2–3 شهور. بيتعمل بتحليل في المعمل، وهدفه بيحدده الدكتور المتابع.'},
+   {k:/(\btir\b|الوقت في المعدل|الوقت في النطاق)/,a:'TIR هو نسبة الوقت اللي السكر فيه بين 70 و180 mg/dL. الهدف الدولي المعتاد: أكتر من 70%.'},
+   {k:/(\btbr\b|الوقت تحت)/,a:'TBR هو نسبة الوقت اللي السكر فيه أقل من 70 mg/dL. الهدف الدولي المعتاد: أقل من 4%.'},
+   {k:/(\btar\b|الوقت فوق)/,a:'TAR هو نسبة الوقت اللي السكر فيه أعلى من 180 mg/dL. الهدف الدولي المعتاد: أقل من 25%.'},
+   {k:/(اعراض.*(هبوط|انخفاض)|علامات.*(هبوط|انخفاض)|(هبوط|انخفاض).*(اعراض|علامات))/,a:'أعراض الهبوط الشائعة: رعشة، عرق، جوع، دوخة، خفقان، صداع، تعب، أو تغيّر في المزاج. اتبع خطة الهبوط اللي كتبها الدكتور، ولو الحالة شديدة اطلب الإسعاف.'},
+   {k:/(اعراض.*(ارتفاع|عالي)|علامات.*(ارتفاع|عالي)|(ارتفاع|عالي).*(اعراض|علامات))/,a:'أعراض الارتفاع الشائعة: عطش، تبوّل كتير، تعب، جفاف الفم، وتشوّش الرؤية. لو معاها قيء أو ألم بطن أو تنفس سريع كلّم الدكتور فورًا.'},
+   {k:/(ظاهره الفجر|dawn)/,a:'ظاهرة الفجر: ارتفاع السكر في الصباح الباكر بسبب هرمونات بيفرزها الجسم قبل الاستيقاظ. لو بتتكرر اعرض القراءات على الدكتور.'},
+   {k:/(ليبري|libre|السينسر|الحساس).*(دم|فرق|تاخير|تأخر|دقه)|(فرق|تاخير|دقه).*(ليبري|libre|السينسر|الحساس)/,a:'الحساس بيقيس السكر في السائل اللي بين الخلايا، فقراءته بتتأخر شوية عن سكر الدم، خصوصًا وقت التغيّر السريع. لو الأعراض مش مطابقة للقراءة، قِس بالإصبع.'},
+   {k:/(تبديل|تغيير|تدوير).*(مكان|اماكن|الحقن)|اماكن الحقن|مكان الحقن/,a:'بنبدّل أماكن الحقن عشان نمنع تكتّلات تحت الجلد، لأنها ممكن تأثر على امتصاص الإنسولين. التطبيق بيساعدك تتابع آخر موضع.'},
+   {k:/(ابيدرا|apidra|ابدرا)/,a:'الأبيدرا إنسولين سريع المفعول، بيُستخدم عادةً مع الوجبات. الجرعات بيحددها الدكتور فقط.'},
+   {k:/(تريسيبا|tresiba|ترسيبا)/,a:'التريسيبا إنسولين طويل المفعول (قاعدي) بيتاخد في ميعاد ثابت يوميًا. الجرعة بيحددها الدكتور فقط.'},
+   {k:/(كيتون)/,a:'الكيتونات مواد بيكوّنها الجسم لما ما يلاقيش إنسولين كفاية. لو السكر عالي مع قيء أو ألم بطن أو تنفس سريع، ده يحتاج دكتور أو طوارئ فورًا.'},
+   {k:/(مريض|مرض|دور برد|عيان|سخونيه|حراره)/,a:'السكر ممكن يعلى وقت المرض. تابع القراءات أكتر، واتبع خطة المرض اللي كتبها الدكتور، واسأله قبل أي تغيير في العلاج.'},
+   {k:/(رياض|تمرين|كوره)/,a:'الرياضة ممكن تخفّض السكر أثناءها وبعدها بساعات. خطة الأكل والإنسولين وقت الرياضة بيحددها الدكتور.'}
+  ];
+  function periodOf(q){
+    if(/اسبوعين/.test(q))return {n:14,l:'آخر 14 يومًا'};
+    if(/شهر/.test(q))return {n:30,l:'آخر 30 يومًا'};
+    if(/(النهارد|اليوم)/.test(q))return {n:1,l:'اليوم'};
+    return {n:7,l:'آخر 7 أيام'};
+  }
+  function slotName(k){for(var i=0;i<SLOTS.length;i++)if(SLOTS[i][0]===k)return SLOTS[i][1]; return ''}
+  function dataAnswer(q){
+    if(/(يعني ايه|يعني اي|معني|ايه هو|ايه هي|اشرح|اعراض|علامات|اسباب|ليه|ازاي)/.test(q))return null;
+    var all=prep().filter(function(e){return e.glucose!=null});
+    if(!/(قراء|سكر|متوسط|هبوط|ارتفاع|معدل|مرات|عدد|اعلي|اقل)/.test(q))return null;
+    if(/(اخر|اخري)\s*(قراء|قياس|سكر)|اخر مره/.test(q)){
+      if(!all.length)return 'مفيش قراءات مسجلة لسه.';
+      var l=all.reduce(function(a,b){return b.d.getTime()>a.d.getTime()?b:a});
+      var mins=Math.max(0,Math.round((Date.now()-l.d.getTime())/6e4)), ago=mins<60?'من '+fmt(mins)+' دقيقة':mins<1440?'من '+fmt(Math.round(mins/60))+' ساعة':'من '+fmt(Math.round(mins/1440))+' يوم';
+      return 'آخر قراءة '+fmt(l.glucose)+' mg/dL ('+slotName(l.slot)+')، '+ago+'.';
+    }
+    var p=periodOf(q), fastOnly=/(صايم|صائم)/.test(q);
+    var E=sinceDays(p.n).filter(function(e){return e.glucose!=null&&(!fastOnly||e.slot==='fast')});
+    var who=fastOnly?'قراءات الصائم':'القراءات';
+    if(!E.length)return 'مفيش '+who+' في '+p.l+'.';
+    var v=E.map(function(e){return e.glucose}), cnt=function(c){return E.filter(function(e){return status(e.glucose,e.slot)[0]===c}).length};
+    if(/متوسط/.test(q))return 'متوسط '+who+' ('+p.l+'): '+fmt(Math.round(v.reduce(function(a,b){return a+b},0)/v.length))+' mg/dL، من إجمالي '+fmt(v.length)+' قراءة.';
+    if(/(هبوط|منخفض|واطي|تحت)/.test(q)&&/(كام|عدد|مرات|كم)/.test(q))return 'عدد القراءات المنخفضة ('+p.l+'): '+fmt(cnt('low'))+' من إجمالي '+fmt(E.length)+'.';
+    if(/(ارتفاع|عالي|مرتفع|فوق)/.test(q)&&/(كام|عدد|مرات|كم)/.test(q))return 'عدد القراءات المرتفعة ('+p.l+'): '+fmt(cnt('high'))+' من إجمالي '+fmt(E.length)+'.';
+    if(/(في المعدل|tir|داخل المعدل)/.test(q))return 'القراءات في المعدل ('+p.l+'): '+fmt(Math.round(cnt('ok')/E.length*100))+'% ('+fmt(cnt('ok'))+' من '+fmt(E.length)+').';
+    if(/(اعلي|اكبر)/.test(q))return 'أعلى قراءة ('+p.l+'): '+fmt(Math.max.apply(null,v))+' mg/dL.';
+    if(/(اقل|اصغر|ادني)/.test(q))return 'أقل قراءة ('+p.l+'): '+fmt(Math.min.apply(null,v))+' mg/dL.';
+    if(/(عدد|كام)\s*(ال)?قراء/.test(q))return 'عدد '+who+' ('+p.l+'): '+fmt(E.length)+'.';
+    return null;
+  }
+  function add(txt,me,note){
+    var d=document.createElement('div'); d.className='askb '+(me?'me':'bot'); d.textContent=txt;
+    if(note){var s=document.createElement('small'); s.textContent=note; d.appendChild(s)}
+    box.appendChild(d); box.scrollTop=box.scrollHeight; return d;
+  }
+  async function ask(raw){
+    var t=String(raw||'').trim(); if(!t||busy)return; if(t.length>300)t=t.slice(0,300);
+    add(t,true); inp.value=''; var q=nrm(t);
+    if(EMERG.test(q)){add('ده يحتاج دكتور أو طوارئ الآن.',false); return}
+    if(DOSE.test(q)){add('ده سؤال للدكتور المتابع. مش هينفع أجاوب عن الجرعات أو تغيير العلاج.',false); return}
+    var d=null; try{d=dataAnswer(q)}catch(_){}
+    if(d){add(d,false,'محسوبة من تسجيلاتك'); return}
+    for(var i=0;i<FAQ.length;i++)if(FAQ[i].k.test(q)){add(FAQ[i].a,false,'معلومات عامة'); return}
+    busy=true; var w=add('…',false);
+    try{
+      var j=await api({action:'ask',q:t});
+      if(j&&j.limited)w.textContent='وصلت للحد اليومي للأسئلة. جرّب بكرة.';
+      else if(j&&j.a){w.textContent=j.a; var s=document.createElement('small'); s.textContent=j.src==='ai'?'إجابة بالذكاء الاصطناعي، معلومات عامة. اسأل الدكتور في أي قرار علاجي.':'معلومات عامة'; w.appendChild(s)}
+      else w.textContent='مقدرتش أجاوب دلوقتي.';
+    }catch(e){
+      w.textContent=e&&e.code==='noaikey'?'الذكاء الاصطناعي غير مفعّل بعد. الأسئلة عن بياناتك والمعلومات الجاهزة شغالة.':e&&e.code==='net'?'مفيش اتصال بالإنترنت.':'مقدرتش أجاوب دلوقتي، جرّب بعد شوية.';
+    }
+    busy=false; box.scrollTop=box.scrollHeight;
+  }
+  function open(){
+    if(!pan){
+      pan=document.createElement('div'); pan.id='askp'; pan.dir='rtl'; pan.setAttribute('role','dialog'); pan.setAttribute('aria-label','المساعد'); pan.hidden=true;
+      pan.innerHTML='<div class="askph"><b>المساعد</b><button type="button" class="askx" aria-label="إغلاق">×</button></div><div class="askmsgs"></div><div class="askchips"></div><form class="askf"><input type="text" enterkeyhint="send" maxlength="300" placeholder="اكتب سؤالك" autocomplete="off"><button type="submit">إرسال</button></form><p class="askfoot">معلومات عامة فقط، ولا تغني عن الدكتور. لا يقدّم جرعات.</p>';
+      document.body.appendChild(pan); box=pan.querySelector('.askmsgs'); inp=pan.querySelector('input');
+      pan.querySelector('.askx').addEventListener('click',close);
+      pan.querySelector('form').addEventListener('submit',function(e){e.preventDefault(); ask(inp.value)});
+      var ch=pan.querySelector('.askchips'); ['آخر قراءة','متوسط السكر هذا الأسبوع','كام قراءة منخفضة في الشهر','يعني إيه TIR'].forEach(function(s){var b=document.createElement('button'); b.type='button'; b.textContent=s; b.addEventListener('click',function(){ask(s)}); ch.appendChild(b)});
+      add('أهلًا. اسألني عن قراءاتك أو عن معلومات عامة في السكر.',false);
+    }
+    pan.hidden=false; document.body.classList.add('askopen');
+  }
+  function close(){if(pan)pan.hidden=true; document.body.classList.remove('askopen')}
+  fab.addEventListener('click',function(){pan&&!pan.hidden?close():open()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pan&&!pan.hidden)close()});
+})();
+
 })();
 
 
