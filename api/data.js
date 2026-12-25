@@ -272,12 +272,17 @@ async function askBot(q) {
   try { used = Number(await redis(['INCR', 'ysg:askday:' + day])) || 0; if (used === 1) await redis(['EXPIRE', 'ysg:askday:' + day, '172800']); }
   catch (e) { if (askMem.day !== day) askMem = { day, n: 0 }; used = ++askMem.n; }
   if (used > cap) { const e = new Error('limit'); e.code = 'limit'; throw e; }
-  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const model = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+  const call = (extra) => fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant', temperature: 0.2, max_tokens: 320,
-      messages: [{ role: 'system', content: ASK_SYS }, { role: 'user', content: q }] })
+    body: JSON.stringify(Object.assign({ model, temperature: 0.2, max_tokens: 900,
+      messages: [{ role: 'system', content: ASK_SYS }, { role: 'user', content: q }] }, extra))
   });
+  /* gpt-oss models think first: keep that short and hidden. If the model does not accept these options, retry plainly. */
+  let r = await call(/gpt-oss/.test(model) ? { reasoning_effort: 'low', include_reasoning: false } : {});
+  if (r.status === 400) r = await call({});
+  if (!r.ok && r.status !== 429) { let t = ''; try { t = (await r.text()).slice(0, 300); } catch (e) {} console.log('groq_error', r.status, t); }
   if (r.status === 429) { const e = new Error('limit'); e.code = 'limit'; throw e; }
   if (!r.ok) { const e = new Error('ai_failed'); e.code = 'ai_failed'; throw e; }
   const j = await r.json();
