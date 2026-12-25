@@ -251,6 +251,43 @@ async function libreReading() {
   return v;
 }
 
+/* ---- general-information assistant (free Groq plan). Gets ONLY the typed question: no readings, doses or names are ever sent. ---- */
+const ASK_SYS = 'أنت مساعد يشرح معلومات عامة عن مرض السكر من النوع الأول للأهل والمراهقين، بالعربية المبسطة وبإيجاز (حتى 5 جمل). ' +
+  'ممنوع تمامًا: ذكر أي جرعة إنسولين أو عدد وحدات، أو اقتراح تغيير جرعة أو علاج أو نظام، أو تشخيص حالة، أو حساب أي شيء. ' +
+  'لو السؤال عن جرعات أو علاج أو حالة شخصية، قل: «ده سؤال للدكتور المتابع». ' +
+  'لو ذُكر هبوط شديد أو إغماء أو تشنجات أو قيء مع ارتفاع أو كيتونات أو ضيق تنفس، قل فقط: «ده يحتاج دكتور أو طوارئ الآن». ' +
+  'لو السؤال خارج السكر، قل: «أنا مخصص لأسئلة السكر العامة فقط». لو لا تعرف الإجابة بيقين، قل: «مش متأكد، اسأل الدكتور». لا تؤلف أرقامًا ولا مصادر.';
+const ASK_DOSE_RE = /(جرع|وحد[ةات]|units?\b|ازاي اخد|اخد كام|كام وحد|اغير|أغير|زود[ ي]?|قلل|نظام الانسولين|نسبة الكارب|correction|ICR)/i;
+const ASK_EMERG_RE = /(اغماء|إغماء|غيبوب|تشنج|كيتون|قيء|استفراغ|ضيق نفس|مش بيفوق|لا يفيق|فقد الوعي|DKA)/i;
+let askMem = { day: '', n: 0 };
+async function askBot(q) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) { const e = new Error('no_ai_key'); e.code = 'no_ai_key'; throw e; }
+  q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (q.length < 3) { const e = new Error('bad'); e.code = 'bad'; throw e; }
+  if (ASK_EMERG_RE.test(q)) return { a: 'ده يحتاج دكتور أو طوارئ الآن.', src: 'rule' };
+  if (ASK_DOSE_RE.test(q)) return { a: 'ده سؤال للدكتور المتابع، مش هينفع أجاوب عن الجرعات أو تغيير العلاج.', src: 'rule' };
+  const day = new Date().toISOString().slice(0, 10), cap = Math.max(1, Number(process.env.ASK_DAILY) || 40);
+  let used = 0;
+  try { used = Number(await redis(['INCR', 'ysg:askday:' + day])) || 0; if (used === 1) await redis(['EXPIRE', 'ysg:askday:' + day, '172800']); }
+  catch (e) { if (askMem.day !== day) askMem = { day, n: 0 }; used = ++askMem.n; }
+  if (used > cap) { const e = new Error('limit'); e.code = 'limit'; throw e; }
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant', temperature: 0.2, max_tokens: 320,
+      messages: [{ role: 'system', content: ASK_SYS }, { role: 'user', content: q }] })
+  });
+  if (r.status === 429) { const e = new Error('limit'); e.code = 'limit'; throw e; }
+  if (!r.ok) { const e = new Error('ai_failed'); e.code = 'ai_failed'; throw e; }
+  const j = await r.json();
+  let a = String(((j.choices || [])[0] || {}).message?.content || '').trim().slice(0, 900);
+  if (!a) { const e = new Error('ai_failed'); e.code = 'ai_failed'; throw e; }
+  /* last safety net: an answer that mentions units/doses with a number is replaced */
+  if (/\d+\s*(وحد[ةات]|units?)|(جرع[ةه]\s*(قدرها|تبلغ|=)?\s*\d)/i.test(a)) a = 'ده سؤال للدكتور المتابع.';
+  return { a, src: 'ai' };
+}
+
 async function analyzeFood(b64) {
   const key = process.env.ANTHROPIC_API_KEY || await redis(['GET', 'ysg:aikey']);
   if (!key) { const e = new Error('no_ai_key'); e.code = 'no_ai_key'; throw e; }
@@ -731,7 +768,7 @@ const handler = async (req, res) => {
     }
     if (req.method === 'POST') {
       const b = req.body || {};
-      if (role !== 'edit' && !['vapid', 'subscribe', 'unsubscribe', 'testpush', 'clientlog'].includes(b.action)) return res.status(403).json({ error: 'read_only' });
+      if (role !== 'edit' && !['vapid', 'subscribe', 'unsubscribe', 'testpush', 'clientlog', 'ask'].includes(b.action)) return res.status(403).json({ error: 'read_only' });
       if (b.action === 'clientlog') {
         const m = String(b.m || '').slice(0, 300), s = String(b.s || '').slice(0, 160), v = String(b.v || '').slice(0, 20), u = String(b.u || '').slice(0, 40);
         if (!m) return res.status(400).json({ error: 'bad' });
@@ -741,6 +778,10 @@ const handler = async (req, res) => {
           await redis(['LTRIM', 'ysg:errlog', '0', '99']);
         }
         return res.status(200).json({ ok: true });
+      }
+      if (b.action === 'ask') {
+        try { return res.status(200).json(await askBot(b.q)); }
+        catch (e) { if (e.code === 'limit') return res.status(200).json({ limited: true }); return res.status(e.code === 'no_ai_key' || e.code === 'bad' ? 400 : 502).json({ error: e.code || 'ai_failed' }); }
       }
       if (b.action === 'vapid') { const v = await getVapid(); return res.status(200).json({ key: v.pub }); }
       if (b.action === 'subscribe') {
