@@ -2616,3 +2616,10 @@ body[data-t=add] #askfab{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 @keyframes askant{0%,100%{opacity:1} 50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#askfab,#askfab::before,#askfab .be,#askfab .ba,.askav .be,.askav .ba{animation:none!important}}
 
+@media (prefers-color-scheme:dark){
+ .askb.bot{border-color:rgba(255,255,255,.1); box-shadow:none}
+ .askf{border-top-color:rgba(255,255,255,.1)}
+ .askf input{border-color:rgba(255,255,255,.16)}
+ .askchips button{border-color:rgba(255,255,255,.16); box-shadow:none}
+ .askb small{border-top-color:rgba(255,255,255,.12)}
+}
