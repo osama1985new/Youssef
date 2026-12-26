@@ -1494,7 +1494,7 @@ function renderHero(E){
 function chartSVG(E,startMs,nDays,label){
   var end=startMs+nDays*DAY, span=end-startMs;
   var pts=E.filter(function(e){var t=e.d.getTime(); return e.glucose!=null&&t>=startMs&&t<end});
-  if(pts.length<2)return null;
+  if(pts.length<1)return null;
   var vals=pts.map(function(p){return p.glucose});
   var yMin=Math.max(0,Math.min(40,Math.floor((Math.min.apply(null,vals)-10)/10)*10));
   var yMax=Math.max(settings.high+40,Math.ceil((Math.max.apply(null,vals)+10)/10)*10);
@@ -1529,7 +1529,7 @@ function chartSVG(E,startMs,nDays,label){
 }
 function renderChart(E){
   var t0=midnight(new Date()), wk=t0-((new Date(t0).getDay()+1)%7)*DAY, svg=chartSVG(E,wk,7,'رسم قراءات السكر لهذا الأسبوع من السبت إلى الجمعة');
-  $('#chart').innerHTML=svg?svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL.<br>قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+' mg/dL.</p>':'<p class="empty">يظهر الرسم بعد تسجيل قراءتين على الأقل هذا الأسبوع.</p>';
+  $('#chart').innerHTML=svg?svg+'<p class="cap">المنطقة الخضراء هي المعدل: من '+settings.low+' إلى '+settings.high+' mg/dL.<br>قراءة الصائم: من '+FAST_RNG.lo+' إلى '+FAST_RNG.hi+' mg/dL.</p>':'<p class="empty">يظهر الرسم بعد تسجيل أول قراءة هذا الأسبوع.</p>';
 }
 
 function rowGroup(sl){return sl==='fast'||sl==='bf_before'||sl==='bf_after'?'bf':sl==='ln_before'||sl==='ln_after'?'ln':sl==='dn_before'||sl==='dn_after'?'dn':sl==='bed'?'bed':'ot'}
@@ -3054,7 +3054,7 @@ function insulinSVG(E,r){
 function curveSVG(E,r){
   var end=r.from+r.days*DAY, span=end-r.from;
   var P=E.filter(function(e){var t=e.d.getTime(); return e.glucose!=null&&t>=r.from&&t<end}).sort(function(a,b){return a.d-b.d});
-  if(P.length<2)return null;
+  if(P.length<1)return null;
   var vals=P.map(function(p){return p.glucose}), hi=settings.high, lo=settings.low;
   var yMin=Math.max(0,Math.min(50,Math.floor((Math.min.apply(null,vals)-10)/50)*50));
   var yMax=Math.max(hi+50,Math.ceil((Math.max.apply(null,vals)+10)/50)*50);
@@ -3579,7 +3579,7 @@ async function buildDoctorPdf(E,r){
   /* sensor-style curve of the period's readings, at the end of the report */
   (function(){
     var end=r.from+r.days*DAY, P=E.filter(function(e){var t=e.d.getTime(); return e.glucose!=null&&t>=r.from&&t<end}).sort(function(a,b){return a.d-b.d});
-    if(P.length<2)return;
+    if(P.length<1)return;
     var CHH=262; if(y+CHH+40>PH-M-18){newPage()}
     var hi=settings.high, lo=settings.low, vv=P.map(function(p){return p.glucose});
     var yMin=Math.max(0,Math.min(50,Math.floor((Math.min.apply(null,vv)-10)/50)*50)), yMax=Math.max(hi+50,Math.ceil((Math.max.apply(null,vv)+10)/50)*50);
