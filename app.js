@@ -425,9 +425,9 @@ async function refresh(){
   },{passive:true});
 })();
 (function(){
-  var x0=null,y0=null,t0=0;
+  var x0=null,y0=null,t0=0, TABSWIPE=false; /* page swipe between tabs is off: it clashed with swipe-to-delete */
   document.addEventListener('touchstart',function(e){
-    x0=null; if(e.touches.length!==1||document.querySelector('.sdlg')||smOpen()||!authed)return;
+    x0=null; if(!TABSWIPE||e.touches.length!==1||document.querySelector('.sdlg')||smOpen()||!authed)return;
     var t=e.target; if(t.closest&&t.closest('input,textarea,select,[contenteditable],#tabs'))return;
     for(var n=t;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))return}
     x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now();
