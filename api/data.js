@@ -641,7 +641,8 @@ async function runCron(host, force) {
   for (const [type, title, body] of due) {
     const mark = type.startsWith('stock') ? await redis(['SET', 'ysg:sent:' + type, '1', 'NX', 'EX', '864000']) : await redis(['SET', 'ysg:sent:' + type + ':' + today + (type === 'fast' ? ':h' + Math.floor(now / 3600e3) : type === 'bed' ? ':h' + Math.floor(now / 7200e3) : ['tres', 'trY'].includes(type) ? ':h' + Math.floor(now / 10800e3) : ''), '1', 'NX', 'EX', '172800']);
     if (mark !== 'OK') continue;
-    for (const sb of subs) await pushTo(sb, { t: title, b: body, tag: type.split(':')[0] }, v, host);
+    const tg = type.split(':')[0], SAFE = ['hypo15', 'hypo30', 'low2h', 'ketd', 'ket'];
+    for (const sb of subs) { if (Number(sb.mu) > now && !SAFE.includes(tg)) continue; await pushTo(sb, { t: title, b: body, tag: tg }, v, host); }
     sent.push(type.split(':')[0]);
   }
   return { sent };
@@ -773,7 +774,7 @@ const handler = async (req, res) => {
     }
     if (req.method === 'POST') {
       const b = req.body || {};
-      if (role !== 'edit' && !['vapid', 'subscribe', 'unsubscribe', 'testpush', 'clientlog', 'ask'].includes(b.action)) return res.status(403).json({ error: 'read_only' });
+      if (role !== 'edit' && !['vapid', 'subscribe', 'unsubscribe', 'testpush', 'clientlog', 'ask', 'pushmute'].includes(b.action)) return res.status(403).json({ error: 'read_only' });
       if (b.action === 'clientlog') {
         const m = String(b.m || '').slice(0, 300), s = String(b.s || '').slice(0, 160), v = String(b.v || '').slice(0, 20), u = String(b.u || '').slice(0, 40);
         if (!m) return res.status(400).json({ error: 'bad' });
@@ -792,8 +793,20 @@ const handler = async (req, res) => {
       if (b.action === 'subscribe') {
         const ep = b.sub && String(b.sub.endpoint || '');
         if (!ep || ep.length > 700 || !PUSH_HOST_OK.test(ep)) return res.status(400).json({ error: 'bad_sub' });
-        await redis(['HSET', 'ysg:subs', subId(ep), JSON.stringify({ endpoint: ep, role: role === 'edit' ? 'edit' : 'view', t: Date.now() })]);
+        let oldMu = 0; try { const o = JSON.parse(await redis(['HGET', 'ysg:subs', subId(ep)]) || 'null'); if (o && Number(o.mu) > Date.now()) oldMu = Number(o.mu); } catch (x) {}
+        const rec = { endpoint: ep, role: role === 'edit' ? 'edit' : 'view', t: Date.now() }; if (oldMu) rec.mu = oldMu;
+        await redis(['HSET', 'ysg:subs', subId(ep), JSON.stringify(rec)]);
         return res.status(200).json({ ok: true });
+      }
+      if (b.action === 'pushmute') {
+        /* mute the routine reminders of ONE phone for up to 36 h. Low / high glucose alerts and the follow-ups after a low or high ketone are never muted. */
+        const ep = String(b.endpoint || ''); if (!ep || ep.length > 700) return res.status(400).json({ error: 'bad_sub' });
+        const cur = await redis(['HGET', 'ysg:subs', subId(ep)]); if (!cur) return res.status(404).json({ error: 'no_sub' });
+        let rec; try { rec = JSON.parse(cur); } catch (x) { return res.status(400).json({ error: 'bad_sub' }); }
+        const u = Math.min(Number(b.until) || 0, Date.now() + 36 * 3600e3);
+        if (u > Date.now()) rec.mu = u; else delete rec.mu;
+        await redis(['HSET', 'ysg:subs', subId(ep), JSON.stringify(rec)]);
+        return res.status(200).json({ ok: true, mu: rec.mu || 0 });
       }
       if (b.action === 'unsubscribe') {
         const ep = String(b.endpoint || ''); if (!ep) return res.status(400).json({ error: 'bad_sub' });
