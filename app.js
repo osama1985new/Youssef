@@ -1312,14 +1312,14 @@ function careList(){
   var l=$('#cslist'), vis=careVisible(careN), rem=remItems(), nrem=remCount(), PV=pushVisible().slice().reverse(), npv=PV.length;
   var sub=$('#cssub'); if(sub){var tot=vis.length+nrem+npv; sub.textContent=''}
   var ca=$('#csall'); if(ca)ca.hidden=!(vis.length+nrem+npv);
-  if(!vis.length&&!rem&&!npv){l.innerHTML='<div class="csempty ncempty"><span class="nci k-ok">'+ico('bell')+'</span><b>لا توجد إشعارات</b></div>'; return}
+  if(!vis.length&&!rem&&!npv){l.innerHTML=muteBanner()+'<div class="csempty ncempty"><span class="nci k-ok">'+ico('bell')+'</span><b>لا توجد إشعارات</b></div>'; return}
   function card(t,i){var pp=t.split(' · '), tt=pp[0], tm=pp.length>1?pp.slice(1).join(' · '):'', k=careKind(t), nw=!!careNew[t];
     return '<div class="ncard k-'+k[0]+(nw?' isnew':'')+'"><span class="nci" aria-hidden="true">'+ico(k[1])+'</span><div class="ncb"><div class="nct">'+esc(tt)+'</div><div class="ncm">'+(nw?'<span class="csnew">جديد</span>':'')+'</div></div><button type="button" class="csdis ncx" data-ci="'+i+'" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>'+(tm?'<time class="nctm">'+esc(tm)+'</time>':'')+'</div>'}
   var H=[], O=[]; vis.forEach(function(t,i){((/^سكر |تحليل كيتون|نتيجة كيتون/.test(t))?H:O).push(card(t,i))});
   function pcard(x){var k=careKind((x.t||'')+' '+(x.b||'')), tm=''; try{tm=new Date(x.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}catch(_){}
     var nw=!!pkNew[x.k]; return '<div class="ncard k-'+k[0]+(nw?' isnew':'')+'"><span class="nci" aria-hidden="true">'+ico(k[1])+'</span><div class="ncb"><div class="nct">'+esc(String(x.t).replace(/^\S+\s/,''))+'</div><div class="ncm">'+esc(x.b)+(nw?'<span class="csnew">جديد</span>':'')+'</div></div><button type="button" class="csdis ncx pkdis" data-pk="'+esc(x.k)+'" aria-label="مسح"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>'+(tm?'<time class="nctm">'+tm+'</time>':'')+'</div>'}
   function sec(n,c){return '<div class="ncsec"><span>'+n+'</span><em>'+c+'</em></div>'}
-  l.innerHTML=PV.map(pcard).join('')+(H.length?sec('تحتاج انتباهك',H.length)+H.join(''):'')+(rem?sec('تذكيرات',nrem)+'<div class="csrem ncrem">'+rem+'</div>':'')+(O.length?sec('المخزون والمتابعة',O.length)+O.join(''):'');
+  l.innerHTML=muteBanner()+PV.map(pcard).join('')+(H.length?sec('تحتاج انتباهك',H.length)+H.join(''):'')+(rem?sec('تذكيرات',nrem)+'<div class="csrem ncrem">'+rem+'</div>':'')+(O.length?sec('المخزون والمتابعة',O.length)+O.join(''):'');
 }
 function careSync(body){ if(role==='view'){try{localStorage.setItem('ysg-care-v1',JSON.stringify({s:settings.careSeen||[],d:settings.careDis||{}}))}catch(_){} return Promise.resolve()} return api(Object.assign({action:'care'},body)).then(function(r){if(r&&r.settings){if(r.settings.careSeen)settings.careSeen=r.settings.careSeen; if(r.settings.careDis)settings.careDis=r.settings.careDis; careSet(careN)}}).catch(function(){})}
 function careOpen(){
@@ -1337,11 +1337,11 @@ function careClearAll(){
 }
 function careClose(){$('#caresheet').hidden=true; document.body.classList.remove('csopen'); careNew={}; pkNew={}; careList()}
 document.addEventListener('click',async function(e){
-  var pk=e.target.closest&&e.target.closest('.pkdis'); if(pk){if(!(await askC('مسح هذا الإشعار؟','مسح','إلغاء')))return; var kk=pk.dataset.pk; pushSave(pushList().filter(function(x){return x.k!==kk})); careSet(careN); careList(); return}
+  var pk=e.target.closest&&e.target.closest('.pkdis'); if(pk){if(!(window._swOK||await askC('مسح هذا الإشعار؟','مسح','إلغاء')))return; var kk=pk.dataset.pk; pushSave(pushList().filter(function(x){return x.k!==kk})); careSet(careN); careList(); return}
 });
 document.addEventListener('click',async function(e){
   var d=e.target.closest&&e.target.closest('.csdis:not(.pkdis)'); if(!d)return;
-  var vis=careVisible(careN), t=vis[+d.dataset.ci]; if(!t)return; if(!(await askC('مسح هذا الإشعار؟','مسح','إلغاء')))return; var tk=lk(new Date()), o={}; o[careKey(t)]=tk;
+  var vis=careVisible(careN), t=vis[+d.dataset.ci]; if(!t)return; if(!(window._swOK||await askC('مسح هذا الإشعار؟','مسح','إلغاء')))return; var tk=lk(new Date()), o={}; o[careKey(t)]=tk;
   settings.careDis=Object.assign({},settings.careDis||{},o); careSet(careN); careSync({dis:o});
 });
 document.addEventListener('click',async function(e){
@@ -4194,6 +4194,104 @@ start(true);
   fab.addEventListener('click',function(){pan&&!pan.hidden?close():open()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pan&&!pan.hidden)close()});
 })();
+
+/* swipe left on a log row / notification card (iOS style): a short swipe reveals the buttons, a full swipe does the main action at once.
+   log row: [حذف]   notification: [خيارات][مسح]   (glucose low/high/ketone alerts get no mute option) */
+function muteUntil(){var u=Number(lsGet('ysg-mute',0))||0; return u>Date.now()?u:0}
+function muteBanner(){var u=muteUntil(); if(!u)return ''; var t=new Date(u).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
+  return '<div class="ncmute"><span>التذكيرات مكتومة حتى '+esc(t)+'. تنبيهات الهبوط والارتفاع شغّالة.</span><button type="button" data-unmute="1">إلغاء الكتم</button></div>'}
+function setMute(u){
+  lsSet('ysg-mute',u); var ep=lsGet('ysg-pushep','');
+  if(ep){api({action:'pushmute',endpoint:ep,until:u}).catch(function(){toast('تعذّر حفظ الكتم على الخادم')})}
+  else if(u){toast('فعّل إشعارات الهاتف أولًا ليعمل الكتم')}
+  toast(u?'تم الكتم':'أُلغي الكتم'); try{careList()}catch(_){}
+}
+function muteMenu(){
+  return new Promise(function(res){
+    var ov=document.createElement('div'); ov.className='askov'; ov.dir='rtl'; ov.setAttribute('role','alertdialog'); ov.setAttribute('aria-modal','true');
+    ov.innerHTML='<div class="askc"><p class="askm">كتم تذكيرات هذا الهاتف.\nتنبيهات الهبوط والارتفاع والكيتون تفضل شغّالة دائمًا.</p><div class="aska mutea"><button type="button" class="asky" data-m="h">كتم ساعة</button><button type="button" class="asky" data-m="d">كتم اليوم</button></div><div class="aska" style="margin-top:10px"><button type="button" class="askn" data-m="">إلغاء</button></div></div>';
+    function fin(v){document.removeEventListener('keydown',kd,true); ov.remove(); res(v)}
+    function kd(e){if(e.key==='Escape'){e.preventDefault(); fin('')}}
+    ov.addEventListener('click',function(e){if(e.target===ov){fin(''); return} var b=e.target.closest&&e.target.closest('[data-m]'); if(b)fin(b.dataset.m)});
+    document.addEventListener('keydown',kd,true); document.body.appendChild(ov); try{ov.querySelector('.askn').focus()}catch(_){}
+  });
+}
+(function(){
+  var cur=null, pid=null, sx=0, sy=0, dx=0, base=0, lock=0, W=0, PW=88, FULL=200, opened=null, lastSw=0;
+  function pick(el){return el&&el.closest?(el.closest('#log .row')||el.closest('#cslist .ncard')):null}
+  function isRow(r){return r.classList.contains('row')}
+  function canMute(r){return !isRow(r)&&!/\bk-(dl|dh|dk)\b/.test(r.className)}
+  function panel(r){
+    var p=r.querySelector(':scope > .swact'); if(p)return p;
+    p=document.createElement('div'); p.className='swact'; p.setAttribute('dir','ltr');
+    if(isRow(r))p.innerHTML='<button type="button" class="swdel" data-sw="del">حذف</button>';
+    else p.innerHTML=(canMute(r)?'<button type="button" class="swopt" data-sw="opt">خيارات</button>':'')+'<button type="button" class="swdel" data-sw="clr">مسح</button>';
+    r.appendChild(p); return p;
+  }
+  function pwOf(r){return isRow(r)?88:(canMute(r)?168:88)}
+  function setX(r,x){r.style.transform=x?'translateX('+x+'px)':''; r.style.setProperty('--swx',(-x)+'px'); r.classList.toggle('swfull',-x>=FULL)}
+  function closeIt(r,fast){
+    if(!r)return; if(opened===r)opened=null; r.classList.remove('swopen');
+    if(fast){r.classList.remove('swiping','swback'); setX(r,0); var p0=r.querySelector(':scope > .swact'); if(p0)p0.remove(); return}
+    r.classList.add('swback'); setX(r,0);
+    setTimeout(function(){r.classList.remove('swback'); if(!r.classList.contains('swopen')){r.classList.remove('swiping'); var p=r.querySelector(':scope > .swact'); if(p)p.remove()}},240);
+  }
+  function openIt(r){
+    if(opened&&opened!==r)closeIt(opened); opened=r; r.classList.add('swback','swopen'); setX(r,-pwOf(r)); setTimeout(function(){r.classList.remove('swback')},240);
+  }
+  function doDelete(r,ask){
+    var b=r.querySelector('.del'), id=b&&b.dataset.id; if(!id)return closeIt(r);
+    function go(){ if(window.hap)try{window.hap()}catch(_){} removeEntry(id).then(function(){toast('تم الحذف'); render()}).catch(function(){toast('تعذّر الحذف'); openIt(r)}) }
+    if(!ask){r.classList.add('swback'); setX(r,-W); go(); return}
+    askC('حذف هذا التسجيل؟','حذف','إلغاء').then(function(ok){if(ok)go()});
+  }
+  function doClear(r,ask){
+    var b=r.querySelector('.ncx'); if(!b)return closeIt(r);
+    if(!ask){r.classList.add('swback'); setX(r,-W); lastSw=0; window._swOK=1; try{b.click()}finally{window._swOK=0; lastSw=Date.now()} return}
+    lastSw=0; b.click(); /* normal confirm dialog */
+    var t=0, iv=setInterval(function(){t++; if(!document.querySelector('.askov')||t>600){clearInterval(iv); if(r.isConnected&&r.classList.contains('swopen'))setTimeout(function(){if(r.isConnected)closeIt(r)},60)}},120);
+  }
+  document.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse'||e.isPrimary===false)return;
+    var r=pick(e.target);
+    if(opened&&opened!==r&&!(e.target.closest&&e.target.closest('.swact')))closeIt(opened);
+    if(!r||cur)return; if(e.target.closest&&e.target.closest('.swact'))return;
+    if(!(isRow(r)?r.querySelector('.del'):r.querySelector('.ncx'))||r.classList.contains('swback'))return;
+    cur=r; pid=e.pointerId; sx=e.clientX; sy=e.clientY; W=r.offsetWidth; PW=pwOf(r); FULL=Math.max(PW+70,W*.55); base=r.classList.contains('swopen')?-PW:0; dx=base; lock=0;
+  },true);
+  document.addEventListener('pointermove',function(e){
+    if(!cur||e.pointerId!==pid)return;
+    var mx=e.clientX-sx, my=e.clientY-sy;
+    if(!lock){ if(Math.abs(mx)<8&&Math.abs(my)<8)return; lock=(Math.abs(mx)>Math.abs(my)*1.4)?1:2; if(lock===1){panel(cur); cur.classList.add('swiping'); cur.classList.remove('swback'); try{cur.setPointerCapture(pid)}catch(_){}} }
+    if(lock!==1)return;
+    dx=Math.max(-W,Math.min(0,base+mx)); setX(cur,dx);
+  },true);
+  function up(e){
+    if(!cur||e.pointerId!==pid)return;
+    var r=cur, was=lock; cur=null; pid=null; lock=0; if(was!==1)return;
+    lastSw=Date.now(); var x=-dx;
+    if(x>=FULL){isRow(r)?doDelete(r,false):doClear(r,false); return}
+    if(x>=PW*.45){openIt(r); return}
+    closeIt(r);
+  }
+  document.addEventListener('pointerup',up,true);
+  document.addEventListener('pointercancel',function(e){if(!cur||e.pointerId!==pid)return; var r=cur, was=lock; cur=null; pid=null; lock=0; if(was===1)closeIt(r)},true);
+  window.addEventListener('click',function(e){
+    if(lastSw&&Date.now()-lastSw<400){lastSw=0; e.stopPropagation(); e.preventDefault(); return}
+    var t=e.target.closest&&e.target.closest('[data-sw],[data-unmute]'); if(!t)return;
+    e.stopPropagation(); e.preventDefault();
+    if(t.dataset.unmute){setMute(0); return}
+    var r=t.closest('.row,.ncard'); if(!r)return; var a=t.dataset.sw;
+    if(a==='del')doDelete(r,true);
+    else if(a==='clr')doClear(r,true);
+    else if(a==='opt')muteMenu().then(function(m){
+      if(m==='h')setMute(Date.now()+36e5);
+      else if(m==='d'){var d=new Date(); d.setHours(24,0,0,0); setMute(d.getTime())}
+      if(m&&r.isConnected)closeIt(r);
+    });
+  },true);
+})();
+
 
 })();
 
