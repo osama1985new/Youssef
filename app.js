@@ -928,7 +928,7 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
   var runs=0;
   function go(){ if(touched)return; runs++;
     if(runs===1){try{var g=document.querySelector('[data-go="add"]'); if(g)g.click()}catch(_){}}
-    if(due){try{renderDayStrip()}catch(_){} q=/_before$/.test(window._dueSlot||'')?'meal':'read'}
+    if(due){try{renderDayStrip()}catch(_){} q='read'}
     var b=document.querySelector('[data-mode="'+q+'"]'); if(b&&!b.classList.contains('on')&&b.getAttribute('aria-pressed')!=='true')b.click();
     if(due){var ds=window._dueSlot, sl=document.getElementById('slot'); if(ds&&sl&&[].some.call(sl.options,function(o){return o.value===ds})&&sl.value!==ds){sl.value=ds; sl.dispatchEvent(new Event('change',{bubbles:true}))}}
     /* scroll to the form once, on the first pass only (the second pass just corrects the mode / slot after the data loads) */
@@ -936,7 +936,7 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
     /* cursor + number keyboard in the reading box as soon as the shortcut opens the app */
     if(/^(read|meal|tres)$/.test(q)){try{var _t=(q==='tres')?document.getElementById('t'):document.getElementById('g'); if(_t&&!_t.closest('[hidden]')&&document.activeElement!==_t)_t.focus({preventScroll:true})}catch(_){}}
   }
-  setTimeout(go,900); setTimeout(go,2600);
+  setTimeout(go,900); setTimeout(go,1700); setTimeout(go,2600); setTimeout(go,4200);
 })();
 try{var _rtS=renderTresRem; renderTresRem=function(){var r=_rtS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
 window.addEventListener('resize',function(){try{renderDayStrip()}catch(_){}});
