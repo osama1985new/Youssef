@@ -930,7 +930,7 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
     if(due){try{renderDayStrip()}catch(_){} q=/_before$/.test(window._dueSlot||'')?'meal':'read'}
     var b=document.querySelector('[data-mode="'+q+'"]'); if(b&&!b.classList.contains('on')&&b.getAttribute('aria-pressed')!=='true')b.click();
     if(due){var ds=window._dueSlot, sl=document.getElementById('slot'); if(ds&&sl&&[].some.call(sl.options,function(o){return o.value===ds})&&sl.value!==ds){sl.value=ds; sl.dispatchEvent(new Event('change',{bubbles:true}))}}
-    var f=document.getElementById('f'); if(f&&f.scrollIntoView)f.scrollIntoView({block:'start'}) }
+  }
   setTimeout(go,900); setTimeout(go,2600);
 })();
 try{var _rtS=renderTresRem; renderTresRem=function(){var r=_rtS.apply(this,arguments); try{renderDayStrip()}catch(_){} return r}}catch(_){}
