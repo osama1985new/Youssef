@@ -925,11 +925,14 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
   if(!/^(read|due|meal|corr|tres|nofood)$/.test(q||''))return;
   var due=(q==='due'); if(due)q='read';
   var touched=false; document.addEventListener('pointerdown',function(){touched=true},{once:true,capture:true});
-  function go(){ if(touched)return;
-    try{var g=document.querySelector('[data-go="add"]'); if(g)g.click()}catch(_){}
+  var runs=0;
+  function go(){ if(touched)return; runs++;
+    if(runs===1){try{var g=document.querySelector('[data-go="add"]'); if(g)g.click()}catch(_){}}
     if(due){try{renderDayStrip()}catch(_){} q=/_before$/.test(window._dueSlot||'')?'meal':'read'}
     var b=document.querySelector('[data-mode="'+q+'"]'); if(b&&!b.classList.contains('on')&&b.getAttribute('aria-pressed')!=='true')b.click();
     if(due){var ds=window._dueSlot, sl=document.getElementById('slot'); if(ds&&sl&&[].some.call(sl.options,function(o){return o.value===ds})&&sl.value!==ds){sl.value=ds; sl.dispatchEvent(new Event('change',{bubbles:true}))}}
+    /* scroll to the form once, on the first pass only (the second pass just corrects the mode / slot after the data loads) */
+    if(runs===1){var f=document.getElementById('f'); if(f&&f.scrollIntoView)f.scrollIntoView({block:'start'})}
   }
   setTimeout(go,900); setTimeout(go,2600);
 })();
