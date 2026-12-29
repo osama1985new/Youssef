@@ -933,6 +933,8 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
     if(due){var ds=window._dueSlot, sl=document.getElementById('slot'); if(ds&&sl&&[].some.call(sl.options,function(o){return o.value===ds})&&sl.value!==ds){sl.value=ds; sl.dispatchEvent(new Event('change',{bubbles:true}))}}
     /* scroll to the form once, on the first pass only (the second pass just corrects the mode / slot after the data loads) */
     if(runs===1){var f=document.getElementById('f'); if(f&&f.scrollIntoView)f.scrollIntoView({block:'start'})}
+    /* put the cursor in the number box (iOS may still need one tap to show the keyboard when the page was opened by a shortcut) */
+    if(/^(read|meal|tres)$/.test(q)){try{var _t=(q==='tres')?document.getElementById('t'):document.getElementById('g'); if(_t&&!_t.closest('[hidden]')&&document.activeElement!==_t)_t.focus({preventScroll:true})}catch(_){}}
   }
   setTimeout(go,900); setTimeout(go,2600);
 })();
