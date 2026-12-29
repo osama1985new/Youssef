@@ -389,10 +389,10 @@ async function recentEntries(now) {
   if (stale.length) await redis(['HDEL', 'ysg:recent'].concat(stale));
   return list;
 }
-async function notifyOthers(msgs, srcEp, host) {
+async function notifyOthers(msgs, srcEp, host, editOnly) {
   const flat = await redis(['HGETALL', 'ysg:subs']); const subs = [];
   const skip = srcEp ? subId(srcEp) : null;
-  for (let i = 0; i < (flat || []).length; i += 2) { try { const sb = JSON.parse(flat[i + 1]); if (sb && (sb.role === 'edit' || sb.role === 'view') && flat[i] !== skip) subs.push(sb); } catch (e) {} }
+  for (let i = 0; i < (flat || []).length; i += 2) { try { const sb = JSON.parse(flat[i + 1]); if (sb && (sb.role === 'edit' || (sb.role === 'view' && !editOnly)) && flat[i] !== skip) subs.push(sb); } catch (e) {} }
   if (!subs.length) return;
   const v = await getVapid();
   for (const m of msgs) await Promise.allSettled(subs.map(sb => pushTo(sb, m, v, host)));
@@ -510,9 +510,6 @@ async function runCron(host, force) {
     const lastG = E.filter(e => e.glucose != null).map(e => Date.parse(e.ts)).sort((x, y) => y - x)[0] || 0;
     if (fastOn && now >= fastD.at + 30 * 60e3 && !hasRead('fast') && !anyIn(4, 11)) due.push(['cgmfast', 'قراءة الصيام', 'اضغط لتسجيلها من الحساس']);
     if (c.h < 1 && !hasRead('bed') && !anyIn(21, 28)) due.push(['cgmbed', 'قبل النوم', 'اضغط للتسجيل من الحساس']);
-    [['cgmr1', 10 * 60 + hsh(c.key + 'a') % 240], ['cgmr2', 15 * 60 + hsh(c.key + 'b') % 360]].forEach(([k, t]) => {
-      if (mins >= t && mins < t + 60 && now - lastG > 60 * 60e3) due.push([k, 'قراءة من الحساس', 'اضغط لتسجيل القراءة الآن']);
-    });
   } else if (!settings.cgm) {
     if (fastOn && now >= fastD.at && !hasRead('fast') && !anyIn(4, 11)) due.push(['fast', 'قراءة الصيام', fastD.dinner ? 'مرّت 8 ساعات على العشاء' : 'لم تُسجَّل اليوم بعد']);
     if (night && !hasRead('bed') && !anyIn(21, 28)) due.push(['bed', 'قبل النوم', 'سجّل قراءتك قبل النوم']);
@@ -558,7 +555,7 @@ async function runCron(host, force) {
     let ok;
     if (meal) ok = now - meal >= 3600e3 && now - meal < 5 * 3600e3;
     else { const [hh, mm] = at.split(':').map(Number), mins = c.h * 60 + c.m, tgt = hh * 60 + mm; ok = mins >= tgt && mins < tgt + 180; }
-    if (ok) due.push(['sp_' + k, 'المكملات', 'حان وقت ' + miss.join(' و') + ' ' + when]);
+    /* supplement reminders are off (ok / when unused) */
   });
   /* yesterday's Tresiba missing */
   if (!settings.tresAm && c.h >= 8 && c.h < 11) {
@@ -590,14 +587,14 @@ async function runCron(host, force) {
       const stamp = e => cairo(Date.parse(e.ts)).stamp;
       if (settings.stripStart) {
         const total = settings.stripN || 50, used = all.filter(e => e.glucose != null && !e.sn && e.note !== 'تسجيل تلقائي من الحساس' && stamp(e) >= settings.stripStart).length, left = total - used;
-        const sl = [5, 3, 1, 0].find(x => left <= x);
+        const sl = [3, 0].find(x => left <= x);
         if (sl !== undefined) due.push(['stockstrips' + sl, 'شرائط السكر', left <= 0 ? 'انتهت العلبة. ابدأ علبة جديدة' : left === 1 ? 'باقي شريط واحد' : left === 2 ? 'باقي شريطان' : 'باقي ' + left + ' شرائط']);
       }
       if (settings.needleStart) {
         const total = settings.needleN || 100; let used = settings.needleUsed || 0;
         all.forEach(e => { if (stamp(e) < settings.needleStart) return; if (e.apidra > 0 && e.needle === 'new') used++; if (e.tresiba > 0 && (e.needleT || (e.apidra > 0 ? null : e.needle)) === 'new') used++; });
         const left = total - used;
-        const nl = [3, 1, 0].find(x => left <= x);
+        const nl = [3, 0].find(x => left <= x);
         if (nl !== undefined) due.push(['stockneedles' + nl, 'أسنان الأقلام', left <= 0 ? 'انتهت الأسنان' : left === 1 ? 'باقي سن واحد' : left === 2 ? 'باقي سنّان' : 'باقي ' + left + ' أسنان']);
       }
       [['A', 'apidra', 'أبيدرا'], ['T', 'tresiba', 'ترسيبا']].forEach(([k, f, nm]) => {
@@ -609,7 +606,7 @@ async function runCron(host, force) {
         if (!(daily > 0)) daily = sum14 / Math.max(3, Math.min(14, (now - firstMs) / 86400e3));
         if (!(daily > 0)) return;
         const left = Math.max(0, cnt * 300 - used), days = Math.floor(left / daily), thr = settings.stockDays || 14;
-        const lvl = [7, 3, 1, 0].find(x => days <= x);
+        const lvl = [7, 0].find(x => days <= x);
         if (lvl === undefined) return;
         due.push(['stock' + k + lvl, 'مخزون ' + nm, days <= 0 ? 'شبه منتهٍ' : 'يكفي ' + days + ' يومًا (' + Math.round(left) + ' وحدة)']);
       });
@@ -621,7 +618,7 @@ async function runCron(host, force) {
         const atMs = Date.parse(String(x.at) + 'Z') - 2 * 3600e3, from = Math.max(isNaN(atMs) ? 0 : atMs, now - 30 * 86400e3), obs = Math.min(30, Math.max(1, (now - from) / 86400e3));
         const n30 = all.filter(e => Array.isArray(e.supp) && e.supp.includes(x.k) && Date.parse(e.ts) >= from).length, rate = (obs >= 7 && n30 > 0) ? n30 / obs : 1, daysLeft = Math.floor(left / rate);
         if (left > 0 && daysLeft >= 7) return;
-        const lvl = left <= 0 ? 0 : 1;
+        const lvl = 1;
         due.push(['stockS' + x.k + lvl, 'مخزون ' + x.n, left <= 0 ? 'انتهى ' + x.n + '.' : x.n + ': يكفي ' + Math.max(1, daysLeft) + ' يومًا']);
       });
     }
@@ -632,17 +629,16 @@ async function runCron(host, force) {
     const kd = lastK.ketT === 'b' ? Number(lastK.ketV) >= 1.5 : !['neg', 'small'].includes(lastK.ketV);
     if (kd) due.push(['ketd:' + lastK.ts, 'كيتون مرتفع', 'كلّم الطبيب الآن واتبع خطته']);
   }
-  /* evening heads-up: tell the exact time of tomorrow's fasting reading once dinner is logged */
-  if (fastD.dinner && now < fastD.at && now - (fastD.at - 8 * 3600e3) >= 20 * 60e3 && now - (fastD.at - 8 * 3600e3) < 6 * 3600e3 && !recentAll.some(e => e.slot === 'fast' && Date.parse(e.ts) > fastD.at - 8 * 3600e3))
+  /* night: as soon as the after-dinner reading is logged, tell the exact time of tomorrow's fasting reading (once). The morning one is the 'fast' / 'cgmfast' reminder, once at that time. */
+  if (fastD.dinner && now < fastD.at && now - (fastD.at - 8 * 3600e3) < 6 * 3600e3 && recentAll.some(e => e.slot === 'dn_after' && e.glucose != null && Date.parse(e.ts) - 2 * 3600e3 === fastD.at - 8 * 3600e3) && !recentAll.some(e => e.slot === 'fast' && Date.parse(e.ts) > fastD.at - 8 * 3600e3))
     due.push(['fastplan:' + fastD.at, 'قراءة الصايم', 'الساعة ' + t12(cairo(fastD.at).stamp.slice(11, 16))]);
   const sent = [];
   if (!due.length) return { sent };
   const v = await getVapid();
   for (const [type, title, body] of due) {
-    const mark = type.startsWith('stock') ? await redis(['SET', 'ysg:sent:' + type, '1', 'NX', 'EX', '864000']) : await redis(['SET', 'ysg:sent:' + type + ':' + today + (type === 'fast' ? ':h' + Math.floor(now / 3600e3) : type === 'bed' ? ':h' + Math.floor(now / 7200e3) : ['tres', 'trY'].includes(type) ? ':h' + Math.floor(now / 10800e3) : ''), '1', 'NX', 'EX', '172800']);
+    const mark = type.startsWith('stock') ? await redis(['SET', 'ysg:sent:' + type, '1', 'NX', 'EX', '864000']) : await redis(['SET', 'ysg:sent:' + type + ':' + today + (['tres', 'trY'].includes(type) ? ':h' + Math.floor(now / 10800e3) : ''), '1', 'NX', 'EX', '172800']);
     if (mark !== 'OK') continue;
-    const tg = type.split(':')[0], SAFE = ['hypo15', 'hypo30', 'low2h', 'ketd', 'ket'];
-    for (const sb of subs) { if (Number(sb.mu) > now && !SAFE.includes(tg)) continue; await pushTo(sb, { t: title, b: body, tag: tg }, v, host); }
+    for (const sb of subs) await pushTo(sb, { t: title, b: body, tag: type.split(':')[0] }, v, host);
     sent.push(type.split(':')[0]);
   }
   return { sent };
@@ -774,7 +770,7 @@ const handler = async (req, res) => {
     }
     if (req.method === 'POST') {
       const b = req.body || {};
-      if (role !== 'edit' && !['vapid', 'subscribe', 'unsubscribe', 'testpush', 'clientlog', 'ask', 'pushmute'].includes(b.action)) return res.status(403).json({ error: 'read_only' });
+      if (role !== 'edit' && !['vapid', 'subscribe', 'unsubscribe', 'testpush', 'clientlog', 'ask'].includes(b.action)) return res.status(403).json({ error: 'read_only' });
       if (b.action === 'clientlog') {
         const m = String(b.m || '').slice(0, 300), s = String(b.s || '').slice(0, 160), v = String(b.v || '').slice(0, 20), u = String(b.u || '').slice(0, 40);
         if (!m) return res.status(400).json({ error: 'bad' });
@@ -793,20 +789,8 @@ const handler = async (req, res) => {
       if (b.action === 'subscribe') {
         const ep = b.sub && String(b.sub.endpoint || '');
         if (!ep || ep.length > 700 || !PUSH_HOST_OK.test(ep)) return res.status(400).json({ error: 'bad_sub' });
-        let oldMu = 0; try { const o = JSON.parse(await redis(['HGET', 'ysg:subs', subId(ep)]) || 'null'); if (o && Number(o.mu) > Date.now()) oldMu = Number(o.mu); } catch (x) {}
-        const rec = { endpoint: ep, role: role === 'edit' ? 'edit' : 'view', t: Date.now() }; if (oldMu) rec.mu = oldMu;
-        await redis(['HSET', 'ysg:subs', subId(ep), JSON.stringify(rec)]);
+        await redis(['HSET', 'ysg:subs', subId(ep), JSON.stringify({ endpoint: ep, role: role === 'edit' ? 'edit' : 'view', t: Date.now() })]);
         return res.status(200).json({ ok: true });
-      }
-      if (b.action === 'pushmute') {
-        /* mute the routine reminders of ONE phone for up to 36 h. Low / high glucose alerts and the follow-ups after a low or high ketone are never muted. */
-        const ep = String(b.endpoint || ''); if (!ep || ep.length > 700) return res.status(400).json({ error: 'bad_sub' });
-        const cur = await redis(['HGET', 'ysg:subs', subId(ep)]); if (!cur) return res.status(404).json({ error: 'no_sub' });
-        let rec; try { rec = JSON.parse(cur); } catch (x) { return res.status(400).json({ error: 'bad_sub' }); }
-        const u = Math.min(Number(b.until) || 0, Date.now() + 36 * 3600e3);
-        if (u > Date.now()) rec.mu = u; else delete rec.mu;
-        await redis(['HSET', 'ysg:subs', subId(ep), JSON.stringify(rec)]);
-        return res.status(200).json({ ok: true, mu: rec.mu || 0 });
       }
       if (b.action === 'unsubscribe') {
         const ep = String(b.endpoint || ''); if (!ep) return res.status(400).json({ error: 'bad_sub' });
@@ -941,7 +925,7 @@ async function meter(req) {
     const msg = m === 'c'
       ? { t: 'اقتراب من حد قاعدة البيانات', b: 'استهلاك Redis وصل ' + pct + '٪ من ' + (limit / 1000) + ' ألف أمر هذا الشهر. راجع لوحة Upstash.' }
       : { t: 'اقتراب من حد طلبات السيرفر', b: 'عدد الطلبات وصل ' + pct + '٪ من ' + (limit / 1000) + ' ألف طلب هذا الشهر (أقل حد معلن للخطة المجانية). راجع لوحة Vercel.' };
-    await notifyOthers([msg], null, req.headers.host);
+    await notifyOthers([msg], null, req.headers.host, true);
   }
 }
 module.exports = async (req, res) => {
