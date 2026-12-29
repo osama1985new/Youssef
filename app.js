@@ -925,6 +925,15 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
   if(!/^(read|due|meal|corr|tres|nofood)$/.test(q||''))return;
   var due=(q==='due'); if(due)q='read';
   var touched=false; document.addEventListener('pointerdown',function(){touched=true},{once:true,capture:true});
+  /* iOS opens the keyboard only from a real touch, so the first tap anywhere (not on a button or field) puts the cursor in the box and opens it */
+  var armedAt=Date.now();
+  function offTap(){document.removeEventListener('touchend',tapFocus,true)}
+  function tapFocus(e){
+    if(Date.now()-armedAt>120000){offTap(); return}
+    var t=e.target; if(t&&t.closest&&t.closest('button,a,input,select,textarea,summary,label,[role=button],[data-go],#tabs,#askfab,.askov,.sdlg')){offTap(); return}
+    offTap(); var el=document.getElementById(q==='tres'?'t':'g'); if(el&&!el.closest('[hidden]')){if(e.cancelable)e.preventDefault(); try{el.blur(); el.focus()}catch(_){}}
+  }
+  document.addEventListener('touchend',tapFocus,true);
   var runs=0;
   function go(){ if(touched)return; runs++;
     if(runs===1){try{var g=document.querySelector('[data-go="add"]'); if(g)g.click()}catch(_){}}
@@ -932,7 +941,7 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
     var b=document.querySelector('[data-mode="'+q+'"]'); if(b&&!b.classList.contains('on')&&b.getAttribute('aria-pressed')!=='true')b.click();
     if(due){var ds=window._dueSlot, sl=document.getElementById('slot'); if(ds&&sl&&[].some.call(sl.options,function(o){return o.value===ds})&&sl.value!==ds){sl.value=ds; sl.dispatchEvent(new Event('change',{bubbles:true}))}}
     /* scroll to the form once, on the first pass only (the second pass just corrects the mode / slot after the data loads) */
-    if(runs===1){var f=document.getElementById('f'); if(f&&f.scrollIntoView)f.scrollIntoView({block:'start'})}
+    if(runs===1){try{var _in=document.getElementById(q==='tres'?'t':'g'), _hd=document.getElementById('top'); if(_in){var _hb=_hd?_hd.getBoundingClientRect().bottom:0; window.scrollTo(0,Math.max(0,_in.getBoundingClientRect().top+(window.scrollY||0)-_hb-150))}}catch(_){}}
     /* cursor + number keyboard in the reading box as soon as the shortcut opens the app */
     if(/^(read|meal|tres)$/.test(q)){try{var _t=(q==='tres')?document.getElementById('t'):document.getElementById('g'); if(_t&&!_t.closest('[hidden]')&&document.activeElement!==_t)_t.focus({preventScroll:true})}catch(_){}}
   }
