@@ -921,7 +921,7 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
   if(vis&&!_hr._vt)_hr._vt=now}).observe(_hr,{childList:true})}catch(_){}
 /* رابط مباشر: ?m=due (القراءة المستحقة الآن)|read|meal|corr|tres|nofood يفتح شاشة التسجيل على النوع المطلوب (لاختصارات سيري) */
 (function(){
-  var q; try{q=new URLSearchParams(location.search).get('m')}catch(_){return}
+  var q; try{q=new URLSearchParams(location.search).get('m')||decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g,'').split('/')[0].replace(/^m[=:]/,'')}catch(_){return}
   if(!/^(read|due|meal|corr|tres|nofood)$/.test(q||''))return;
   var due=(q==='due'); if(due)q='read';
   var touched=false; document.addEventListener('pointerdown',function(){touched=true},{once:true,capture:true});
