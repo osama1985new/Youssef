@@ -253,6 +253,11 @@
     <div class="field"><label for="vlast">آخر زيارة (التاريخ والوقت)</label><input id="vlast" type="datetime-local"></div>
     <div class="field"><label for="vnext">الزيارة القادمة (التاريخ والوقت)</label><input id="vnext" type="datetime-local"></div>
     <div class="field"><label for="vnote">ملاحظات الطبيب <em>(اختياري)</em></label><input id="vnote" type="text" maxlength="300" autocomplete="off" placeholder="مثلاً: يراجع الأكل، تحليل دم الأسبوع القادم"></div>
+    <div class="field" id="calbox" hidden>
+      <label>في تقويم الآيفون</label>
+      <p class="small">الزيارة القادمة تظهر في التقويم وتتحدث لوحدها، مع تنبيه قبلها بيوم وقبلها بساعتين. الرابط خاص بيكم، ما تبعتوش لحد.</p>
+      <div class="two"><button type="button" class="ghost" id="calsub">إضافة إلى التقويم</button><button type="button" class="ghost" id="calcopy">نسخ الرابط</button></div>
+    </div>
     <h3>التحليل التراكمي (HbA1c)</h3>
     <p class="small">كل 3 أشهر تقريبًا. يُذكّرك البرنامج عند اقتراب الموعد.</p>
     <div class="two">
@@ -450,6 +455,6 @@
     <div class="bcm"><input id="bcman" type="text" inputmode="numeric" maxlength="14" placeholder="أو اكتب رقم الباركود" autocomplete="off" aria-label="رقم الباركود"><button type="button" class="ghost" id="bcgo">بحث</button></div>
   </div>
 </div>
-<script src="/app.js?v=de80e423" charset="utf-8"></script>
+<script src="/app.js?v=fafdca3e" charset="utf-8"></script>
 </body>
 </html>
