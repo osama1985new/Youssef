@@ -924,6 +924,9 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
   var q; try{q=new URLSearchParams(location.search).get('m')||decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g,'').split('/')[0].replace(/^m[=:]/,'')}catch(_){return}
   if(!/^(read|due|meal|corr|tres|nofood)$/.test(q||''))return;
   var due=(q==='due'); if(due)q='read';
+  /* ?g=120 : a reading typed/dictated in the shortcut itself (Ask for Input) is put in the box */
+  var gv=''; try{gv=(new URLSearchParams(location.search).get('g')||'').replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-1632}).replace(/[^0-9]/g,'')}catch(_){}
+  if(!(+gv>=20&&+gv<=600))gv='';
   var touched=false; document.addEventListener('pointerdown',function(){touched=true},{once:true,capture:true});
   /* iOS opens the keyboard only from a real touch, so the first tap anywhere (not on a button or field) puts the cursor in the box and opens it */
   var armedAt=Date.now();
@@ -940,8 +943,10 @@ try{var _hr=document.getElementById('hero'); if(_hr&&window.MutationObserver)new
     if(due){try{renderDayStrip()}catch(_){} q='read'}
     var b=document.querySelector('[data-mode="'+q+'"]'); if(b&&!b.classList.contains('on')&&b.getAttribute('aria-pressed')!=='true')b.click();
     if(due){var ds=window._dueSlot, sl=document.getElementById('slot'); if(ds&&sl&&[].some.call(sl.options,function(o){return o.value===ds})&&sl.value!==ds){sl.value=ds; sl.dispatchEvent(new Event('change',{bubbles:true}))}}
-    /* scroll to the form once, on the first pass only (the second pass just corrects the mode / slot after the data loads) */
-    if(runs===1){try{var _in=document.getElementById(q==='tres'?'t':'g'), _hd=document.getElementById('top'); if(_in){var _hb=_hd?_hd.getBoundingClientRect().bottom:0; window.scrollTo(0,Math.max(0,_in.getBoundingClientRect().top+(window.scrollY||0)-_hb-150))}}catch(_){}}
+    /* fill the reading sent by the shortcut */
+    if(gv){try{var _gi=document.getElementById('g'); if(_gi&&!_gi.value){_gi.value=gv; _gi.dispatchEvent(new Event('input',{bubbles:true}))}}catch(_){}}
+    /* keep the reading box just under the header on every pass, until the first touch (layout shifts while data loads) */
+    {try{var _in=document.getElementById(q==='tres'?'t':'g'), _hd=document.getElementById('top'); if(_in){var _hb=_hd?_hd.getBoundingClientRect().bottom:0; window.scrollTo(0,Math.max(0,_in.getBoundingClientRect().top+(window.scrollY||0)-_hb-150))}}catch(_){}}
     /* cursor + number keyboard in the reading box as soon as the shortcut opens the app */
     if(/^(read|meal|tres)$/.test(q)){try{var _t=(q==='tres')?document.getElementById('t'):document.getElementById('g'); if(_t&&!_t.closest('[hidden]')&&document.activeElement!==_t)_t.focus({preventScroll:true})}catch(_){}}
   }
@@ -4166,12 +4171,38 @@ start(true);
     if(/(عدد|كام)\s*(ال)?قراء/.test(q))return 'عدد '+who+' ('+p.l+'): '+fmt(E.length)+'.';
     return null;
   }
-  function add(txt,me,note){
+  var HK='ysg-askchat-v1', WELCOME='أهلًا بك. أحسب لك أرقامًا من تسجيلاتك، وأشرح معلومات عامة عن السكر. الجرعات والقرارات العلاجية من الدكتور المتابع. أساعدك في إيه؟';
+  var lastDay='', lastRole='';
+  function loadH(){try{var a=JSON.parse(localStorage.getItem(HK)||'[]'); if(!Array.isArray(a))return []; var lim=Date.now()-30*864e5; return a.filter(function(m){return m&&typeof m.t==='string'&&m.at>lim}).slice(-50)}catch(_){return []}}
+  function saveH(a){try{localStorage.setItem(HK,JSON.stringify(a.slice(-50)))}catch(_){}}
+  function pushH(r,t,n,at){var a=loadH(); a.push({r:r,t:t,n:n||'',at:at||Date.now()}); saveH(a)}
+  function tmStr(ms){try{return new Date(ms).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}catch(_){return ''}}
+  function dayKey(ms){var d=new Date(ms); return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
+  function dayLbl(ms){var n=Date.now(); if(dayKey(ms)===dayKey(n))return 'اليوم'; if(dayKey(ms)===dayKey(n-864e5))return 'أمس'; try{return new Date(ms).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})}catch(_){return ''}}
+  function stamp(d,at){var e=d.querySelector(':scope > .askts'); if(!e){e=document.createElement('em'); e.className='askts'; d.appendChild(e)} e.textContent=tmStr(at||Date.now())}
+  function add(txt,me,note,opt){
+    opt=opt||{}; var at=opt.at||Date.now();
+    var dk=dayKey(at); if(dk!==lastDay){lastDay=dk; lastRole=''; var sp=document.createElement('div'); sp.className='askday'; sp.textContent=dayLbl(at); box.appendChild(sp)}
     var r=document.createElement('div'); r.className='askr '+(me?'me':'bot');
-    if(!me){var av=document.createElement('span'); av.className='askav'; av.innerHTML=botIco(17); r.appendChild(av)}
     var d=document.createElement('div'); d.className='askb '+(me?'me':'bot'); d.textContent=txt;
     if(note){var s=document.createElement('small'); s.textContent=note; d.appendChild(s)}
-    r.appendChild(d); box.appendChild(r); box.scrollTop=box.scrollHeight; return d;
+    if(txt)stamp(d,at);
+    if(me){r.appendChild(d)}
+    else{
+      var av=document.createElement('span'); av.className='askav'; av.innerHTML=botIco(17); r.appendChild(av);
+      var col=document.createElement('div'); col.className='askcol';
+      if(lastRole!=='b'){var nm=document.createElement('span'); nm.className='askname'; nm.textContent='مساعد السكر'; col.appendChild(nm)}
+      col.appendChild(d); r.appendChild(col);
+    }
+    lastRole=me?'u':'b';
+    box.appendChild(r); box.scrollTop=box.scrollHeight;
+    if(!opt.nosave&&txt)pushH(me?'u':'b',txt,note,at);
+    return d;
+  }
+  function restore(){
+    box.innerHTML=''; lastDay=''; lastRole='';
+    var h=loadH(); if(!h.length){h=[{r:'b',t:WELCOME,n:'',at:Date.now()}]; saveH(h)}
+    h.forEach(function(m){add(m.t,m.r==='u',m.n,{nosave:1,at:m.at})});
   }
   async function ask(raw){
     var t=String(raw||'').trim(); if(!t||busy)return; if(t.length>300)t=t.slice(0,300);
@@ -4181,26 +4212,28 @@ start(true);
     var d=null; try{d=dataAnswer(q)}catch(_){}
     if(d){add(d,false,'محسوبة من تسجيلاتك'); return}
     for(var i=0;i<FAQ.length;i++)if(FAQ[i].k.test(q)){add(FAQ[i].a,false,'معلومات عامة'); return}
-    busy=true; var w=add('',false); w.classList.add('typing'); w.innerHTML='<i></i><i></i><i></i>';
+    busy=true; var w=add('',false,null,{nosave:1}); w.classList.add('typing'); w.innerHTML='<i></i><i></i><i></i>';
     try{
       var j=await api({action:'ask',q:t});
       w.classList.remove('typing'); if(j&&j.limited)w.textContent='وصلت للحد اليومي للأسئلة. جرّب بكرة.';
-      else if(j&&j.a){w.textContent=j.a}
+      else if(j&&j.a){w.textContent=j.a; pushH('b',j.a,'')}
       else w.textContent='مقدرش أجاوب دلوقتي.';
     }catch(e){
       w.classList.remove('typing'); w.textContent=e&&e.code==='noaikey'?'الذكاء الاصطناعي غير مفعّل بعد. الأسئلة عن بياناتك والمعلومات الجاهزة شغالة.':e&&e.code==='net'?'مفيش اتصال بالإنترنت.':'مقدرش أجاوب دلوقتي، جرّب بعد شوية.';
     }
-    busy=false; box.scrollTop=box.scrollHeight;
+    stamp(w); busy=false; box.scrollTop=box.scrollHeight;
   }
   function open(){
     if(!pan){
       pan=document.createElement('div'); pan.id='askp'; pan.dir='rtl'; pan.setAttribute('role','dialog'); pan.setAttribute('aria-label','المساعد'); pan.hidden=true;
-      pan.innerHTML='<div class="askph"><span class="askav big">'+botIco(24)+'</span><div class="askt"><b>مساعد السكر</b><span><i class="askdot"></i>معلومات عامة · بلا جرعات</span></div><button type="button" class="askx" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="askmsgs"></div><div class="askchips"></div><form class="askf"><input type="text" enterkeyhint="send" maxlength="300" placeholder="اكتب سؤالك هنا" autocomplete="off"><button type="submit" aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><p class="askfoot">لا يغني عن الدكتور المتابع</p>';
+      pan.innerHTML='<div class="askph"><span class="askav big">'+botIco(24)+'</span><div class="askt"><b>مساعد السكر</b><span><i class="askdot"></i>معلومات عامة · بلا جرعات</span></div><button type="button" class="askx askclr" aria-label="مسح المحادثة"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg></button><button type="button" class="askx" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="askmsgs"></div><div class="askchips"></div><form class="askf"><input type="text" enterkeyhint="send" maxlength="300" placeholder="اكتب سؤالك هنا" autocomplete="off"><button type="submit" aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form><p class="askfoot">لا يغني عن الدكتور المتابع</p>';
       document.body.appendChild(pan); box=pan.querySelector('.askmsgs'); inp=pan.querySelector('input');
-      pan.querySelector('.askx').addEventListener('click',close);
-      pan.querySelector('form').addEventListener('submit',function(e){e.preventDefault(); ask(inp.value)});
+      pan.querySelector('.askx:not(.askclr)').addEventListener('click',close);
+      var sb=pan.querySelector('.askf button'); function sync(){sb.classList.toggle('idle',!inp.value.trim())} sync(); inp.addEventListener('input',sync);
+      pan.querySelector('form').addEventListener('submit',function(e){e.preventDefault(); ask(inp.value); sync()});
       var ch=pan.querySelector('.askchips'); ['آخر قراءة','متوسط السكر هذا الأسبوع','كام قراءة منخفضة في الشهر','متوسط قراءات الصائم','نسبة القراءات في المعدل','أعلى قراءة هذا الشهر','يعني إيه TIR','يعني إيه السكر التراكمي','إيه أعراض الهبوط','إيه أعراض الارتفاع','يعني إيه ظاهرة الفجر','ليه القراءة بتتأخر عن الدم'].forEach(function(s){var b=document.createElement('button'); b.type='button'; b.textContent=s; b.addEventListener('click',function(){ask(s)}); ch.appendChild(b)});
-      add('أهلًا بك. أقدر أحسب لك أرقامًا من تسجيلاتك، وأشرح معلومات عامة عن السكر.',false);
+      restore();
+      var ub=pan.querySelector('.askclr'); if(ub)ub.addEventListener('click',function(){askC('مسح المحادثة؟','مسح','إلغاء').then(function(ok){if(!ok)return; try{localStorage.removeItem(HK)}catch(_){} restore()})});
     }
     pan.hidden=false; document.body.classList.add('askopen'); if(!bd){bd=document.createElement('div'); bd.id='askbd'; bd.addEventListener('click',close); document.body.appendChild(bd)} bd.hidden=false;
   }
