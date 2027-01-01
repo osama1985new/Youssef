@@ -644,6 +644,42 @@ async function runCron(host, force) {
   return { sent };
 }
 
+/* calendar feed of the next doctor visit (floating local time, so it shows at the same clock time wherever the phone is) */
+function icsEsc(t) { return String(t == null ? '' : t).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,'); }
+function icsFold(line) {
+  const out = []; let cur = '', bytes = 0;
+  for (const ch of line) {
+    const n = Buffer.byteLength(ch);
+    if (bytes + n > 73) { out.push(cur); cur = ' '; bytes = 1; }
+    cur += ch; bytes += n;
+  }
+  out.push(cur); return out.join('\r\n');
+}
+function buildIcs(st) {
+  const vn = typeof st.visitNext === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(st.visitNext) ? st.visitNext : '';
+  const fl = d => d.replace(/[-:]/g, '') + '00';
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//youssef-sugar//ar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:' + icsEsc('مواعيد يوسف'), 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+  if (vn) {
+    const start = new Date(vn + ':00Z'), end = new Date(start.getTime() + 3600e3);
+    const endS = end.toISOString().slice(0, 16);
+    const note = st.visitNote ? String(st.visitNote).trim().slice(0, 300) : '';
+    L.push('BEGIN:VEVENT', 'UID:visit-' + vn.replace(/\D/g, '') + '@youssefsuger', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+      'DTSTART:' + fl(vn), 'DTEND:' + fl(endS), 'SUMMARY:' + icsEsc('زيارة الدكتور'));
+    if (note) L.push('DESCRIPTION:' + icsEsc(note));
+    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc('زيارة الدكتور غدًا'), 'TRIGGER:-P1D', 'END:VALARM',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc('زيارة الدكتور بعد ساعتين'), 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(icsFold).join('\r\n') + '\r\n';
+}
+async function calKey(reset) {
+  if (reset) { const k = crypto.randomBytes(16).toString('hex'); await redis(['SET', 'ysg:calkey', k]); return k; }
+  let k = await redis(['GET', 'ysg:calkey']);
+  if (!k) { await redis(['SET', 'ysg:calkey', crypto.randomBytes(16).toString('hex'), 'NX']); k = await redis(['GET', 'ysg:calkey']); }
+  return String(k || '');
+}
+
 const handler = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!REDIS_URL || !REDIS_TOKEN) return res.status(500).json({ error: 'storage_not_configured' });
@@ -678,6 +714,14 @@ const handler = async (req, res) => {
       if (cs && !same(String(req.headers.authorization || ''), 'Bearer ' + cs)) return res.status(401).json({ error: 'unauthorized' });
       try { if (!(await redis(['SET', 'ysg:cronlock', '1', 'NX', 'EX', '40']))) return res.status(200).json({ sent: [], note: 'too_soon' }); } catch (e) {}
       return res.status(200).json(await runCron(req.headers.host || 'localhost'));
+    }
+    if (req.method === 'GET' && req.query && req.query.cal !== undefined) {
+      const given = String(req.query.cal || ''), key = await calKey(false);
+      if (!/^[a-f0-9]{32}$/.test(given) || !key || !same(given, key)) return res.status(404).json({ error: 'not_found' });
+      let st = {}; try { st = JSON.parse(await redis(['GET', 'ysg:settings']) || '{}') || {}; } catch (e) {}
+      res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+      res.setHeader('Content-Disposition', 'inline; filename="youssef.ics"');
+      return res.status(200).send(buildIcs(st));
     }
     const auth = await loadAuth();
     /* brute-force guard: 5 different wrong numbers from one address lock it for 15 minutes (the same wrong number repeated counts once) */
@@ -786,6 +830,7 @@ const handler = async (req, res) => {
         catch (e) { if (e.code === 'limit') return res.status(200).json({ limited: true }); return res.status(e.code === 'no_ai_key' || e.code === 'bad' ? 400 : 502).json({ error: e.code || 'ai_failed' }); }
       }
       if (b.action === 'vapid') { const v = await getVapid(); return res.status(200).json({ key: v.pub }); }
+      if (b.action === 'calkey') return res.status(200).json({ key: await calKey(b.reset === true) });
       if (b.action === 'subscribe') {
         const ep = b.sub && String(b.sub.endpoint || '');
         if (!ep || ep.length > 700 || !PUSH_HOST_OK.test(ep)) return res.status(400).json({ error: 'bad_sub' });
