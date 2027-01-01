@@ -1298,6 +1298,9 @@ function pushVisible(){
     var base=String(x.k).split(':')[0], rid=PEQ[base];
     if(rid){var el=document.getElementById(rid); if(el&&!el.hidden&&el.innerHTML.trim())return false}
     if((base==='g-low'||base==='g-high')&&(careN||[]).some(function(t){return /^سكر /.test(t)}))return false;
+    /* a fasting / bedtime reminder disappears once that reading has been logged after it arrived */
+    var need=(base==='fast'||base==='fastplan'||base==='cgmfast')?'fast':(base==='bed'||base==='cgmbed')?'bed':'';
+    if(need){try{if(prep().some(function(e){return e.slot===need&&e.glucose!=null&&e.d.getTime()>x.at}))return false}catch(_){}}
     return true;
   });
 }
