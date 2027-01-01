@@ -4316,31 +4316,6 @@ start(true);
 })();
 
 
-/* calendar feed link */
-(function(){
-  var box=$('#calbox'), sub=$('#calsub'), cp=$('#calcopy'); if(!box||!sub||!cp)return;
-  var url='';
-  function vis(){box.hidden=!(role==='edit'&&authed)}
-  vis(); setInterval(vis,1500);
-  async function getUrl(){
-    if(url)return url;
-    var j=await api({action:'calkey'});
-    if(!j||!j.key)throw new ApiError('net');
-    url=location.host+'/api/data?cal='+j.key; return url;
-  }
-  sub.addEventListener('click',async function(){
-    try{var u=await getUrl(); location.href='webcal://'+u}
-    catch(e){toast('تعذّر تجهيز الرابط. جرّب بعد شوية')}
-  });
-  cp.addEventListener('click',async function(){
-    try{
-      var u='https://'+await getUrl();
-      try{await navigator.clipboard.writeText(u)}
-      catch(_){var t=document.createElement('textarea'); t.value=u; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove()}
-      toast('تم نسخ الرابط');
-    }catch(e){toast('تعذّر تجهيز الرابط. جرّب بعد شوية')}
-  });
-})();
 })();
 
 
